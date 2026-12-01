@@ -2,7 +2,9 @@ import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from
 
 import { getBoard, type BoardPerson } from "../api";
 import { currentFirstName } from "../auth";
-import { openContactsWith } from "../Board";
+import { SEQUENCE_LABEL, openContactsWith, sequenceOf } from "../Board";
+import { RipenessPill } from "../crm/Ripeness";
+import { personInitials } from "../personName";
 import { LineChart, type LinePoint } from "../dashboard/LineChart";
 import { StackedBarChart, type BarSeries, type StackedBar } from "../dashboard/StackedBarChart";
 import {
@@ -41,6 +43,7 @@ export function HomePage() {
     setQuick(true);
     setSemester(next);
   };
+  const people = usePipeline();
 
   return (
     <main className={`route-page home-page${quick ? " is-quick" : ""}`}>
@@ -60,9 +63,11 @@ export function HomePage() {
         </div>
       </header>
 
-      <NeedsYouToday />
+      {people ? <NeedsYouToday people={people} /> : null}
 
       <StatTiles stats={stats} inProgress={inProgress} quick={quick} />
+
+      {people ? <NewestInPipeline people={people} /> : null}
 
       {/* Keyed by semester so the charts draw in again for the new numbers. */}
       <div className="home-charts" key={semester}>
@@ -83,10 +88,6 @@ function StatTiles({ stats, inProgress, quick }: { stats: DashboardStats; inProg
     const delta = Math.round((now - then) * 100);
     return `${delta >= 0 ? "▲" : "▼"} ${Math.abs(delta)} pts vs ${before?.label}`;
   };
-  const days = (now: number, then: number) => {
-    const delta = Math.round((then - now) * 10) / 10;
-    return delta >= 0 ? `${delta} days faster than ${before?.label}` : `${-delta} days slower than ${before?.label}`;
-  };
   return (
     <section className="home-tiles" aria-label={`${stats.label} totals`}>
       <Tile index={0} quick={quick} label={inProgress ? "People emailed so far" : "People emailed"} value={stats.emailed}
@@ -95,10 +96,6 @@ function StatTiles({ stats, inProgress, quick }: { stats: DashboardStats; inProg
         note={`${percent(stats.responseRate)} of emailed`} />
       <Tile index={2} quick={quick} label="Response rate" value={stats.responseRate} format={percent}
         note={before ? points(stats.responseRate, before.responseRate) : null} />
-      <Tile index={3} quick={quick} label="No response" value={1 - stats.responseRate} format={percent}
-        note={`${stats.noResponse.toLocaleString()} people`} />
-      <Tile index={4} quick={quick} label="Median days to reply" value={stats.medianReplyDays} format={(n) => n.toFixed(1)}
-        note={before ? days(stats.medianReplyDays, before.medianReplyDays) : null} />
     </section>
   );
 }
@@ -256,8 +253,8 @@ function RepliesChart({ stats }: { stats: DashboardStats }) {
   );
 }
 
-/** Real counts from Contacts: what the operator should act on now. */
-function NeedsYouToday() {
+/** Every saved person from Contacts, or null until loaded (or if it can't load). */
+function usePipeline(): BoardPerson[] | null {
   const [people, setPeople] = useState<BoardPerson[] | null>(null);
   useEffect(() => {
     let active = true;
@@ -271,7 +268,11 @@ function NeedsYouToday() {
       active = false;
     };
   }, []);
-  if (people === null) return null;
+  return people;
+}
+
+/** Real counts from Contacts: what the operator should act on now. */
+function NeedsYouToday({ people }: { people: BoardPerson[] }) {
 
   const overdue = people.filter((p) => p.next_action?.due_status === "overdue"
     || Boolean(p.attention_reasons?.some((reason) => reason.code === "overdue"))).length;
@@ -300,6 +301,75 @@ function NeedsYouToday() {
               </button>
             </li>
           ))}
+        </ul>
+      )}
+    </section>
+  );
+}
+
+const NEWEST_COUNT = 4;
+
+/** Server timestamps are UTC, written either as ISO or "YYYY-MM-DD HH:MM:SS". */
+function stamp(value: string | null | undefined): number {
+  if (!value) return Number.NaN;
+  const iso = value.includes("T") ? value : `${value.replace(" ", "T")}Z`;
+  return new Date(iso).getTime();
+}
+
+function ago(time: number, now = Date.now()): string {
+  const days = Math.max(0, Math.floor((now - time) / 86_400_000));
+  return days === 0 ? "today" : days === 1 ? "yesterday" : `${days} days ago`;
+}
+
+function lastEmail(person: BoardPerson): string {
+  const at = stamp(person.last_contact_at);
+  if (Number.isNaN(at)) return "No email yet";
+  return person.last_contact_direction === "inbound" ? `They replied ${ago(at)}` : `You emailed ${ago(at)}`;
+}
+
+/** The people most recently added to Contacts, newest first, each opening their file. */
+function NewestInPipeline({ people }: { people: BoardPerson[] }) {
+  const newest = [...people]
+    .map((person) => ({ person, added: stamp(person.created_at ?? null) }))
+    // People with no saved-at time sort last.
+    .sort((a, b) => (Number.isNaN(b.added) ? -1 : b.added) - (Number.isNaN(a.added) ? -1 : a.added))
+    .slice(0, NEWEST_COUNT);
+  return (
+    <section className="home-newest" aria-labelledby="home-newest-title">
+      <header className="home-newest-header">
+        <h2 id="home-newest-title">Newest in the pipeline</h2>
+        <button type="button" className="contacts-chip" onClick={() => openContactsWith({ view: "contacts" })}>
+          See all in Contacts
+        </button>
+      </header>
+      {newest.length === 0 ? (
+        <p className="home-newest-empty">No one in the pipeline yet. Find people in chat and save them here.</p>
+      ) : (
+        <ul>
+          {newest.map(({ person, added }, index) => {
+            const name = [person.first_name, person.last_name].filter(Boolean).join(" ") || "Unknown person";
+            const sequence = sequenceOf(person);
+            return (
+              <li key={person.person_id} style={{ "--card-index": index } as CSSProperties}>
+                <a className="home-newest-card" href={`#/people/${encodeURIComponent(person.person_id)}`}>
+                  <span className="home-newest-who">
+                    <span className="contacts-avatar" aria-hidden="true">{personInitials(person)}</span>
+                    <span>
+                      <strong>{name}</strong>
+                      <span className="home-newest-role">{[person.title, person.company].filter(Boolean).join(" · ") || "No role saved"}</span>
+                    </span>
+                  </span>
+                  <span className="home-newest-pills">
+                    <span className={`contacts-pill contacts-sequence-${sequence}`}>{SEQUENCE_LABEL[sequence]}</span>
+                    <RipenessPill person={person} />
+                  </span>
+                  <span className="home-newest-foot">
+                    {Number.isNaN(added) ? null : <>Added {ago(added)} · </>}{lastEmail(person)}
+                  </span>
+                </a>
+              </li>
+            );
+          })}
         </ul>
       )}
     </section>

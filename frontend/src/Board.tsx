@@ -44,12 +44,12 @@ const SEQUENCE_FILTERS: { value: SequenceFilter; label: string; icon: ReactNode 
   { value: "not_started", label: "Not started", icon: <Glyph name="empty" /> },
 ];
 
-const SEQUENCE_LABEL = Object.fromEntries(
+export const SEQUENCE_LABEL = Object.fromEntries(
   SEQUENCE_FILTERS.map((filter) => [filter.value, filter.label]),
 ) as Record<SequenceFilter, string>;
 
 /** A saved person outside Open, In conversation and Done has not started outreach. */
-function sequenceOf(person: Pick<BoardPerson, "sequence_state">): Sequence {
+export function sequenceOf(person: Pick<BoardPerson, "sequence_state">): Sequence {
   const state = person.sequence_state;
   return state === "open" || state === "in_conversation" || state === "done" ? state : "not_started";
 }

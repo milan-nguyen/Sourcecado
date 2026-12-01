@@ -130,6 +130,95 @@
   line-height: 1.1;
 }
 
+/* --- Newest in the pipeline ---------------------------------------------- */
+.home-newest {
+  display: grid;
+  gap: 10px;
+}
+
+.home-newest-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.home-newest-header h2 {
+  margin: 0;
+  font-size: 15px;
+}
+
+.home-newest ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.home-newest-card {
+  display: grid;
+  height: 100%;
+  gap: 10px;
+  padding: 12px 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+  text-decoration: none;
+  transition: border-color 120ms ease-out, box-shadow 120ms ease-out;
+}
+
+.home-newest-card:hover {
+  border-color: color-mix(in srgb, var(--text) 18%, var(--border));
+  box-shadow: 0 6px 14px -10px color-mix(in srgb, var(--text) 45%, transparent);
+}
+
+.home-newest-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.home-newest-who {
+  display: flex;
+  min-width: 0;
+  align-items: center;
+  gap: 10px;
+}
+
+.home-newest-who > span:last-child {
+  display: grid;
+  min-width: 0;
+}
+
+.home-newest-who strong,
+.home-newest-role {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.home-newest-role,
+.home-newest-foot,
+.home-newest-empty {
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.home-newest-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.home-newest-empty {
+  margin: 0;
+  padding: 20px 16px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+}
+
 /* --- Chart cards ----------------------------------------------------------- */
 .home-charts {
   display: grid;

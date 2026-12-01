@@ -40,9 +40,8 @@ export type DashboardStats = {
   noResponse: number;
   /** 0–1 */
   responseRate: number;
-  medianReplyDays: number;
   /** The semester before, for "vs last semester"; null for the first one. */
-  previous: { label: string; emailed: number; responseRate: number; medianReplyDays: number } | null;
+  previous: { label: string; emailed: number; responseRate: number } | null;
 };
 
 type SemesterSeed = {
@@ -53,7 +52,6 @@ type SemesterSeed = {
   weekly: (number | null)[];
   /** Share of people emailed in a month who replied, by YYYY-MM. */
   replyRate: Record<string, number>;
-  medianReplyDays: number;
 };
 
 const SEEDS: SemesterSeed[] = [
@@ -63,7 +61,6 @@ const SEEDS: SemesterSeed[] = [
     start: "2025-08-25",
     weekly: [4, 9, 15, 18, 22, 17, 14, 9, 12, 16, 13, 10, 8, 11, 6, 3],
     replyRate: { "2025-08": 0.33, "2025-09": 0.32, "2025-10": 0.31, "2025-11": 0.29, "2025-12": 0.2 },
-    medianReplyDays: 4.2,
   },
   {
     id: "spring-2026",
@@ -71,7 +68,6 @@ const SEEDS: SemesterSeed[] = [
     start: "2026-01-19",
     weekly: [6, 12, 19, 24, 26, 21, 18, 11, 8, 15, 20, 17, 13, 10, 7, 4],
     replyRate: { "2026-01": 0.38, "2026-02": 0.36, "2026-03": 0.35, "2026-04": 0.33, "2026-05": 0.25 },
-    medianReplyDays: 3.6,
   },
   {
     id: "fall-2026",
@@ -80,7 +76,6 @@ const SEEDS: SemesterSeed[] = [
     // Week 15 is in progress on Dec 1 2026; week 16 has not happened.
     weekly: [8, 15, 22, 28, 31, 26, 22, 14, 18, 24, 21, 17, 15, 12, 5, null],
     replyRate: { "2026-08": 0.42, "2026-09": 0.41, "2026-10": 0.4, "2026-11": 0.36, "2026-12": 0.2 },
-    medianReplyDays: 3.1,
   },
 ];
 
@@ -125,7 +120,6 @@ function build(seed: SemesterSeed): Omit<DashboardStats, "previous"> {
     responded,
     noResponse: emailed - responded,
     responseRate: emailed ? responded / emailed : 0,
-    medianReplyDays: seed.medianReplyDays,
   };
 }
 
@@ -139,7 +133,6 @@ export function getDashboardStats(semester: SemesterId): DashboardStats {
       label: before.label,
       emailed: before.emailed,
       responseRate: before.responseRate,
-      medianReplyDays: before.medianReplyDays,
     },
   };
 }

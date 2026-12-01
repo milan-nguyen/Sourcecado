@@ -375,6 +375,8 @@ export type BoardPerson = {
   target?: string | null;
   sequence_state: string | null;
   board_lane?: "backlog" | "open" | "in_conversation" | "done";
+  /** When the person was saved (server time, UTC). */
+  created_at?: string | null;
   last_contact_at?: string | null;
   last_contact_direction?: "outbound" | "inbound" | null;
   replied?: boolean;

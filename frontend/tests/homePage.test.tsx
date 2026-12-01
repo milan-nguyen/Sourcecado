@@ -124,11 +124,48 @@ describe("Home", () => {
     expect(JSON.parse(window.localStorage.getItem("sourcecado:contacts-view:v2")!)).toMatchObject({ view: "contacts", sort: "ripeness", needsAttention: false });
   });
 
+  it("keeps the tiles to emailed, responded and response rate", () => {
+    render(<HomePage />);
+    const tiles = screen.getByRole("region", { name: /totals$/ });
+    expect(within(tiles).getAllByText(/./, { selector: ".home-tile-label" }).map((label) => label.textContent))
+      .toEqual(["People emailed so far", "Responded", "Response rate"]);
+  });
+
+  it("shows the four newest people in the pipeline, newest first, each opening their file", async () => {
+    const added = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString().replace("T", " ").slice(0, 19);
+    api.getBoard.mockResolvedValue({ backlog: [person("old", { created_at: added(30), sequence_state: null })], in_conversation: [], done: [], open: [
+      person("two", { created_at: added(2), title: "CTO", company: "Fernwood", last_contact_at: daysAgo(1), last_contact_direction: "inbound" }),
+      person("zero", { created_at: added(0) }),
+      person("five", { created_at: added(5), last_contact_at: daysAgo(6), last_contact_direction: "outbound" }),
+      person("one", { created_at: added(1) }),
+    ] });
+    render(<HomePage />);
+    const newest = await screen.findByRole("region", { name: "Newest in the pipeline" });
+    const cards = within(newest).getAllByRole("link");
+    expect(cards.map((card) => card.getAttribute("href"))).toEqual(["#/people/zero", "#/people/one", "#/people/two", "#/people/five"]);
+    expect(cards[0]).toHaveTextContent("Added today");
+    expect(cards[0]).toHaveTextContent("No email yet");
+    expect(cards[2]).toHaveTextContent("CTO · Fernwood");
+    expect(cards[2]).toHaveTextContent("They replied yesterday");
+    expect(cards[3]).toHaveTextContent("You emailed 6 days ago");
+    expect(within(cards[3]).getByText("Ripe")).toBeInTheDocument();
+
+    fireEvent.click(within(newest).getByRole("button", { name: "See all in Contacts" }));
+    expect(window.location.hash).toBe("#/board");
+  });
+
+  it("says when the pipeline is empty", async () => {
+    render(<HomePage />);
+    const newest = await screen.findByRole("region", { name: "Newest in the pipeline" });
+    expect(newest).toHaveTextContent("No one in the pipeline yet");
+  });
+
   it("still shows the semester view when Contacts can't load", async () => {
     api.getBoard.mockRejectedValue(new Error("offline"));
     render(<HomePage />);
     await Promise.resolve();
     expect(screen.queryByRole("region", { name: "Needs you today" })).toBeNull();
+    expect(screen.queryByRole("region", { name: "Newest in the pipeline" })).toBeNull();
     expect(screen.getByRole("region", { name: "Replies" })).toBeInTheDocument();
   });
 });
