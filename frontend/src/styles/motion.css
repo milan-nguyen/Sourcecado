@@ -1,0 +1,144 @@
+/* Motion: keeps state changes from feeling abrupt without slowing anyone.
+   - Switches and closes run as View Transitions (src/motion.ts). It sets
+     html[data-motion="<kind>"] for the transition's life, and only that
+     kind's elements get a view-transition-name below.
+   - Things that appear use plain keyframes on mount.
+   Everything here is skipped under prefers-reduced-motion. */
+
+@keyframes motion-fade-in { from { opacity: 0; } }
+@keyframes motion-fade-out { to { opacity: 0; } }
+@keyframes motion-rise-in { from { opacity: 0; transform: translateY(14px); } }
+@keyframes motion-slide-in-right { from { opacity: 0; transform: translateX(48px); } }
+@keyframes motion-slide-in-left { from { opacity: 0; transform: translateX(-48px); } }
+@keyframes motion-slide-out-right { to { opacity: 0; transform: translateX(32px); } }
+@keyframes motion-slide-out-left { to { opacity: 0; transform: translateX(-32px); } }
+@keyframes motion-dialog-in { from { opacity: 0; transform: translateY(16px) scale(.94); } }
+@keyframes motion-dialog-out { to { opacity: 0; transform: translateY(6px) scale(.96); } }
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Only named elements move. The rest of the page swaps at once, so the
+     rail, title rows and toolbars hold still. */
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation: none;
+  }
+
+  ::view-transition-group(*) {
+    animation-duration: var(--motion-short);
+    animation-timing-function: var(--ease-move);
+  }
+
+  /* --- Page change (rail, links, any hash route) ------------------------ */
+  html[data-motion="page"] .shell-content {
+    view-transition-name: page;
+  }
+
+  ::view-transition-old(page) {
+    animation: motion-fade-out var(--motion-micro) var(--ease-exit) both;
+  }
+
+  ::view-transition-new(page) {
+    animation: motion-rise-in var(--motion-short) var(--ease-enter) both;
+  }
+
+  /* --- Contacts person preview ------------------------------------------ */
+  html[data-motion="preview"] .person-preview {
+    view-transition-name: person-preview;
+  }
+
+  /* Another row picked: a quick crossfade. */
+  ::view-transition-old(person-preview) {
+    animation: motion-fade-out var(--motion-micro) var(--ease-exit) both;
+  }
+
+  ::view-transition-new(person-preview) {
+    animation: motion-fade-in var(--motion-short) var(--ease-enter) both;
+  }
+
+  /* Opened: nothing before it, so it slides in from the right. */
+  ::view-transition-new(person-preview):only-child {
+    animation: motion-slide-in-right var(--motion-medium) var(--ease-enter) both;
+  }
+
+  /* Closed: nothing replaces it, so it slides back out to the right. */
+  ::view-transition-old(person-preview):only-child {
+    animation: motion-slide-out-right var(--motion-short) var(--ease-exit) both;
+  }
+
+  /* Previous / Next: the record moves the way the list does. */
+  html[data-motion-dir="next"]::view-transition-old(person-preview) {
+    animation-name: motion-slide-out-left;
+  }
+
+  html[data-motion-dir="next"]::view-transition-new(person-preview) {
+    animation-name: motion-slide-in-right;
+  }
+
+  html[data-motion-dir="previous"]::view-transition-old(person-preview) {
+    animation-name: motion-slide-out-right;
+  }
+
+  html[data-motion-dir="previous"]::view-transition-new(person-preview) {
+    animation-name: motion-slide-in-left;
+  }
+
+  /* --- ⌘K palette and "/" Find saved person ---------------------------- */
+  .command-backdrop {
+    animation: motion-fade-in var(--motion-short) var(--ease-enter);
+  }
+
+  .command-dialog {
+    animation: motion-dialog-in var(--motion-short) var(--ease-enter);
+  }
+
+  html[data-motion="dialog"] .command-backdrop {
+    view-transition-name: command-backdrop;
+  }
+
+  html[data-motion="dialog"] .command-dialog {
+    view-transition-name: command-dialog;
+  }
+
+  ::view-transition-old(command-backdrop) {
+    animation: motion-fade-out var(--motion-short) var(--ease-exit) both;
+  }
+
+  ::view-transition-old(command-dialog) {
+    animation: motion-dialog-out var(--motion-micro) var(--ease-exit) both;
+  }
+
+  /* --- Contacts People ⇄ Tasks ----------------------------------------- */
+  html[data-motion="view"] :is(.contacts-list, .tasks-board) {
+    view-transition-name: contacts-body;
+  }
+
+  ::view-transition-old(contacts-body) {
+    animation: motion-fade-out var(--motion-micro) var(--ease-exit) both;
+  }
+
+  ::view-transition-new(contacts-body) {
+    animation: motion-rise-in var(--motion-short) var(--ease-enter) both;
+  }
+
+  /* --- Person File tabs ------------------------------------------------- */
+  html[data-motion="tab"] .pf-panel:not(.is-inactive) {
+    view-transition-name: pf-panel;
+  }
+
+  ::view-transition-old(pf-panel) {
+    animation: motion-fade-out var(--motion-micro) var(--ease-exit) both;
+  }
+
+  ::view-transition-new(pf-panel) {
+    animation: motion-rise-in var(--motion-short) var(--ease-enter) both;
+  }
+
+  /* Browsers without View Transitions still ease the new content in. */
+  @supports not (view-transition-name: none) {
+    .shell-content > *,
+    :is(.contacts-list, .tasks-board),
+    .pf-panel:not(.is-inactive) {
+      animation: motion-rise-in var(--motion-short) var(--ease-enter);
+    }
+  }
+}

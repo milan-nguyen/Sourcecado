@@ -23,6 +23,7 @@ import {
 import { DriveEvidence, MeetingEvidence } from "./person/PersonEvidence";
 import { NextTasks, useOpenTasks } from "./person/NextTasks";
 import { SuccessorHandoff } from "./person/SuccessorHandoff";
+import { transition } from "./motion";
 
 import {
   defaultPersonDescriptions,
@@ -117,6 +118,8 @@ export function PersonFileView({
   const [mailBusy, setMailBusy] = useState(false);
   const [mailStatus, setMailStatus] = useState<string | null>(null);
   const [tab, setTab] = useState<TabId>(followUpTaskId ? "tasks" : "overview");
+  // A tab picked by the director eases between panels; loads switch at once.
+  const showTab = (id: TabId) => transition(() => setTab(id), { kind: "tab" });
   const details = useRef<PersonDetailsHandle>(null);
   const editButton = useRef<HTMLButtonElement>(null);
   const openTasks = useOpenTasks(personId);
@@ -252,7 +255,7 @@ export function PersonFileView({
               : -1;
     if (next < 0) return;
     event.preventDefault();
-    setTab(TABS[next].id);
+    showTab(TABS[next].id);
     document.getElementById(`pf-tab-${TABS[next].id}`)?.focus();
   }
 
@@ -406,7 +409,7 @@ export function PersonFileView({
                   aria-selected={selected}
                   aria-controls={`pf-panel-${item.id}`}
                   tabIndex={selected ? 0 : -1}
-                  onClick={() => setTab(item.id)}
+                  onClick={() => showTab(item.id)}
                 >
                   <Glyph name={item.icon} />
                   {item.label}
@@ -442,7 +445,7 @@ export function PersonFileView({
                 rows={2}
               />
             </section>
-            <NextTasks tasks={openTasks} onShowAll={() => setTab("tasks")} />
+            <NextTasks tasks={openTasks} onShowAll={() => showTab("tasks")} />
             <OutreachPanel
               personId={personId}
               sessionId={file.sourcing_chat?.session_id ?? null}

@@ -18,6 +18,7 @@ import {
   type ReplyRefreshResult,
 } from "./api";
 import { TaskList, TASKS_CHANGED } from "./Tasks";
+import { transition } from "./motion";
 import { MailStatusChip } from "./crm/MailFreshness";
 import { PersonPreview, type PreviewHandle } from "./crm/PersonPreview";
 import { GlobalSuggestions } from "./crm/GlobalSuggestions";
@@ -482,16 +483,20 @@ export function BoardView() {
   function openPreview(id: string, step?: PreviewStep) {
     const next = () => {
       returnFocus.current = document.getElementById(`preview-${id}`);
-      setPreviewStep(step);
-      setSelected(id);
+      transition(() => {
+        setPreviewStep(step);
+        setSelected(id);
+      }, { kind: "preview", direction: step });
     };
     if (selected) preview.current?.navigate(next);
     else next();
   }
 
   function closePreview() {
-    setSelected(null);
-    returnFocus.current?.focus();
+    transition(() => setSelected(null), {
+      kind: "preview",
+      after: () => returnFocus.current?.focus(),
+    });
   }
   const [finderOpen, setFinderOpen] = useState(false);
   // Null until known. Only "available" (never connected) changes the chip;
@@ -603,7 +608,7 @@ export function BoardView() {
               <span className="sr-only">{people.length === 1 ? " person" : " people"}</span>
             </span>
           ) : null}
-          <ViewSwitch active={view} onChange={setView} />
+          <ViewSwitch active={view} onChange={(next) => transition(() => setView(next), { kind: "view" })} />
         </div>
         <div className="contacts-actions">
           {replyStatusText ? <p className="contacts-mail-result" role="status">{replyStatusText}</p> : null}
@@ -633,7 +638,9 @@ export function BoardView() {
           </button>
         </div>
       </header>
-      {finderOpen ? <FindSavedPerson onClose={() => setFinderOpen(false)} /> : null}
+      {finderOpen ? (
+        <FindSavedPerson onClose={() => transition(() => setFinderOpen(false), { kind: "dialog" })} />
+      ) : null}
       {board === null && !failed ? <p className="contacts-loading" role="status">Loading contacts…</p> : null}
       {failed ? (
         <section className="route-error" role="alert">
