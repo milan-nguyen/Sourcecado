@@ -158,10 +158,13 @@ describe("GlobalRail collapse", () => {
     const rail = document.getElementById("app-rail")!;
     expect(rail).toHaveClass("is-collapsed");
     const nav = within(rail).getByRole("navigation", { name: "Sourcecado" });
-    for (const name of ["Contacts", "Scheduled", "Connections", "Skills", "Memory", "Inbox", "Settings"]) {
+    for (const name of ["Contacts", "Scheduled", "Connections", "Skills", "Memory", "Inbox"]) {
       expect(within(nav).getByRole("link", { name })).toHaveAttribute("data-tooltip", name);
     }
     expect(within(nav).getByRole("button", { name: "New chat" })).toHaveAttribute("data-tooltip", "New chat");
+    // Settings lives in the account menu; the person's row names itself.
+    expect(within(nav).getByRole("button", { name: /dana@codeology\.club/ }))
+      .toHaveAttribute("data-tooltip", "dana@codeology.club · Research Analyst");
     expect(within(nav).getByRole("button", { name: "Expand sidebar" })).toHaveAttribute(
       "aria-expanded",
       "false",
@@ -197,12 +200,13 @@ describe("GlobalRail collapse", () => {
 
     const rail = document.getElementById("app-rail")!;
     const close = within(rail).getByRole("button", { name: "Close navigation" });
-    const settings = within(rail).getByRole("link", { name: "Settings" });
-    settings.focus();
-    fireEvent.keyDown(settings, { key: "Tab" });
+    // The account button is the rail's last control.
+    const account = within(rail).getByRole("button", { name: /dana@codeology\.club/ });
+    account.focus();
+    fireEvent.keyDown(account, { key: "Tab" });
     expect(close).toHaveFocus();
     fireEvent.keyDown(close, { key: "Tab", shiftKey: true });
-    expect(settings).toHaveFocus();
+    expect(account).toHaveFocus();
   });
 });
 
@@ -401,5 +405,42 @@ describe("GlobalRail Customize agent group", () => {
     // Open: the count moves back onto Memory itself.
     expect(within(toggle).queryByLabelText(/waiting for review/)).toBeNull();
     expect(screen.getByRole("link", { name: "Memory" })).toHaveAccessibleDescription("Saved memory: 3 waiting for review");
+  });
+});
+
+describe("GlobalRail account menu", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it("hides Settings until the person is clicked, then closes on Escape and returns focus", () => {
+    stubMatchMedia(false);
+    renderCollapsible({ collapsed: false });
+    const footer = screen.getByRole("group", { name: "Signed-in operator" });
+    const account = within(footer).getByRole("button", { name: /dana@codeology\.club/ });
+    expect(account).toHaveAttribute("aria-haspopup", "menu");
+    expect(account).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("menuitem", { name: "Settings" })).toBeNull();
+
+    fireEvent.click(account);
+    expect(account).toHaveAttribute("aria-expanded", "true");
+    const settings = screen.getByRole("menuitem", { name: "Settings" });
+    expect(settings).toHaveAttribute("href", "#/settings");
+    expect(settings).toHaveFocus();
+    // Local build: nothing to sign out of.
+    expect(screen.queryByRole("menuitem", { name: "Log out" })).toBeNull();
+
+    fireEvent.keyDown(settings, { key: "Escape" });
+    expect(screen.queryByRole("menu")).toBeNull();
+    expect(account).toHaveFocus();
+  });
+
+  it("closes when you click anywhere else", () => {
+    stubMatchMedia(false);
+    renderCollapsible({ collapsed: false });
+    fireEvent.click(screen.getByRole("button", { name: /dana@codeology\.club/ }));
+    expect(screen.getByRole("menu", { name: "Account" })).toBeInTheDocument();
+    fireEvent.pointerDown(document.body);
+    expect(screen.queryByRole("menu")).toBeNull();
   });
 });

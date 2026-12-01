@@ -343,34 +343,15 @@ export function GlobalRail({ open, collapsed, operator, route, sessions, schedul
           )}
         </div>
         <div className="rail-spacer" />
-        <RailLink href="#/settings" icon="settings" tooltip={tip("Settings")} current={route.kind === "settings"}>Settings</RailLink>
-        <div
-          className="operator-identity"
-          role="group"
-          aria-label="Signed-in operator"
-          title={iconColumn ? undefined : operatorTitle}
-          data-tooltip={tip(operatorTitle)}
-        >
-          <span className="operator-avatar" aria-hidden="true">
-            {operatorInitial ?? <RailIcon name="user" />}
-          </span>
-          <span className="operator-text rail-label">
-            <strong className="operator-name">{operatorName}</strong>
-            {operator?.persona && <span className="operator-persona">{operator.persona}</span>}
-          </span>
-          {isHosted() && (
-            <button
-              type="button"
-              className="operator-sign-out"
-              aria-label="Sign out"
-              title={iconColumn ? undefined : "Sign out"}
-              data-tooltip={tip("Sign out")}
-              onClick={() => void signOut()}
-            >
-              <RailIcon name="signOut" />
-            </button>
-          )}
-        </div>
+        <AccountMenu
+          name={operatorName}
+          title={operatorTitle}
+          initial={operatorInitial}
+          persona={operator?.persona}
+          tooltip={tip(operatorTitle)}
+          onSettings={route.kind === "settings"}
+          canSignOut={isHosted()}
+        />
       </nav>
     </aside>
   );
@@ -515,6 +496,99 @@ function ThreadRow({
           <RailIcon name="pin" filled={session.pinned} />
         </button>
       </span>
+    </div>
+  );
+}
+
+/**
+ * The signed-in person in the rail footer. Clicking it (or Enter/Space)
+ * opens a small menu above it with Settings and, when signed in, Log out;
+ * neither shows until asked for. Escape, a click elsewhere or picking an
+ * item closes it and puts focus back on the person.
+ */
+function AccountMenu({ name, title, initial, persona, tooltip, onSettings, canSignOut }: {
+  name: string;
+  title: string;
+  initial: string | null;
+  persona?: string;
+  tooltip?: string;
+  onSettings: boolean;
+  canSignOut: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const menuId = useId();
+  const wrap = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  const items = () => Array.from(wrap.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? []);
+  const close = (refocus = true) => {
+    setOpen(false);
+    if (refocus) trigger.current?.focus();
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    items()[0]?.focus();
+    const outside = (event: PointerEvent) => {
+      if (!wrap.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [open]);
+
+  function onMenuKey(event: KeyboardEvent<HTMLDivElement>) {
+    const list = items();
+    const at = list.indexOf(document.activeElement as HTMLElement);
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      list[(at + step + list.length) % list.length]?.focus();
+    } else if (event.key === "Tab") {
+      setOpen(false);
+    }
+  }
+
+  return (
+    <div ref={wrap} className={`operator-menu-wrap${open ? " is-open" : ""}`} role="group" aria-label="Signed-in operator">
+      {open ? (
+        <div id={menuId} className="operator-menu" role="menu" aria-label="Account" onKeyDown={onMenuKey}>
+          <a role="menuitem" href="#/settings" className="operator-menu-item" aria-current={onSettings ? "page" : undefined}
+            onClick={() => close(false)}>
+            <RailIcon name="settings" />
+            Settings
+          </a>
+          {canSignOut ? (
+            <button type="button" role="menuitem" className="operator-menu-item" onClick={() => { close(false); void signOut(); }}>
+              <RailIcon name="signOut" />
+              Log out
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      <button
+        ref={trigger}
+        type="button"
+        className="operator-identity"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        title={tooltip ? undefined : title}
+        data-tooltip={tooltip}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span className="operator-avatar" aria-hidden="true">
+          {initial ?? <RailIcon name="user" />}
+        </span>
+        <span className="operator-text rail-label">
+          <strong className="operator-name">{name}</strong>
+          {persona && <span className="operator-persona">{persona}</span>}
+        </span>
+        <span className="operator-menu-arrow rail-label" aria-hidden="true"><RailIcon name="chevron" size={14} /></span>
+      </button>
     </div>
   );
 }

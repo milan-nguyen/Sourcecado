@@ -141,6 +141,13 @@
     animation: motion-rise-in var(--motion-short) var(--ease-enter) both;
   }
 
+  /* --- Account menu --------------------------------------------------- */
+  /* Rises out of the person at the foot of the rail. */
+  .operator-menu {
+    transform-origin: bottom left;
+    animation: motion-dialog-in var(--motion-short) var(--ease-enter) both;
+  }
+
   /* --- Rail groups ---------------------------------------------------- */
   /* Skills and Memory slide down out of "Customize agent". */
   .rail-group-items {

@@ -89,33 +89,3 @@
     padding: 24px 20px;
   }
 }
-
-/* Rail sign-out (hosted mode only), at the end of the operator block. */
-.operator-sign-out {
-  display: grid;
-  width: 32px;
-  height: 32px;
-  flex: 0 0 32px;
-  place-items: center;
-  margin-left: auto;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--muted);
-  cursor: pointer;
-}
-
-.operator-sign-out:hover {
-  background: var(--raised);
-  color: var(--text);
-}
-
-.is-collapsed .operator-identity:has(.operator-sign-out) {
-  flex-direction: column;
-  gap: 4px;
-}
-
-.is-collapsed .operator-sign-out {
-  margin-left: 0;
-}
