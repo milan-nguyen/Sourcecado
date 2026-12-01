@@ -11,6 +11,7 @@
   --accent-deep: #3E5E1C;
   --accent-tint: #EBF1DF;
   --pit: #C2703D;
+  --pit-tint: #F7EADF;
   --warn: #92591B;
   --warn-bg: #FBEFD8;
   --error: #9B3B2E;
@@ -24,6 +25,15 @@
   --ease-enter: cubic-bezier(.16, 1, .3, 1);
   --ease-exit: cubic-bezier(.4, 0, 1, 1);
   --ease-move: cubic-bezier(.4, 0, .2, 1);
+
+  /* Ripeness avocados: illustration colors, the same in both themes. */
+  --avo-unripe-skin: #8DB255;
+  --avo-unripe-flesh: #E6EFC0;
+  --avo-ripe-skin: #3E5E1C;
+  --avo-ripe-flesh: #D3E39A;
+  --avo-overripe-skin: #5B4330;
+  --avo-overripe-flesh: #C7B07A;
+  --avo-pit: #8A5A33;
 }
 
 /* Follow the system theme by default. :root[data-theme] lets a future user
@@ -40,6 +50,7 @@
     --accent-deep: #B7DC8C;
     --accent-tint: #2C3320;
     --pit: #D98A57;
+    --pit-tint: #36281D;
     --warn: #E0B062;
     --warn-bg: #3A2E16;
     --error: #E08A77;
@@ -58,6 +69,7 @@
   --accent-deep: #B7DC8C;
   --accent-tint: #2C3320;
   --pit: #D98A57;
+  --pit-tint: #36281D;
   --warn: #E0B062;
   --warn-bg: #3A2E16;
   --error: #E08A77;

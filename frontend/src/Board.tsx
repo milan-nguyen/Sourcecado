@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
-import { DescriptionEditor, describeDescription } from "./DescriptionEditor";
 import { FindSavedPerson } from "./FindSavedPerson";
 import { Glyph } from "./generative/ResultCard";
 import { Icon } from "./icons";
 import { personInitials } from "./personName";
 import {
-  defaultPersonDescriptions,
   getBoard,
   getConnectors,
   refreshReplies,
@@ -19,6 +17,9 @@ import {
 } from "./api";
 import { TaskList, TASKS_CHANGED } from "./Tasks";
 import { transition } from "./motion";
+import { ripenessOf, ripenessRank } from "./ripeness";
+import { noteOpened, readRecentlyOpened } from "./recentlyOpened";
+import { AvocadoIcon, RipenessPill } from "./crm/Ripeness";
 import { MailStatusChip } from "./crm/MailFreshness";
 import { PersonPreview, type PreviewHandle } from "./crm/PersonPreview";
 import { GlobalSuggestions } from "./crm/GlobalSuggestions";
@@ -65,72 +66,22 @@ function formatDue(value: string): string {
   });
 }
 
-function ContactDescriptionCell({ person }: { person: BoardPerson }) {
-  const [editing, setEditing] = useState(false);
-  const general = (person.descriptions ?? defaultPersonDescriptions()).general;
-  const { text, muted } = describeDescription(general);
-  if (editing) {
-    return (
-      <div
-        className="contacts-description-edit"
-        onClick={(event) => event.stopPropagation()}
-        onKeyDown={(event) => event.stopPropagation()}
-      >
-        <DescriptionEditor
-          personId={person.person_id}
-          description={general}
-          rows={2}
-          startEditing
-          onSaved={() =>
-            window.dispatchEvent(new Event("sourcecado:board-changed"))
-          }
-          onClose={() => setEditing(false)}
-        />
-      </div>
-    );
+// The task's own due state is the pill beside it, so these are not repeated.
+const TASK_REASON_CODES = new Set(["overdue", "due_today"]);
+
+type AttentionReason = { code: string; label: string; count?: number };
+
+/** Why someone needs attention beyond their next task: a flag, a reply, a suggestion. */
+function otherReasons(person: BoardPerson): AttentionReason[] {
+  if (person.attention_reasons !== undefined) {
+    return person.attention_reasons.filter((reason) => !TASK_REASON_CODES.has(reason.code));
   }
-  return (
-    <button
-      type="button"
-      className="contacts-description"
-      aria-label={muted ? "Edit short description" : `Edit short description: ${text}`}
-      title={muted ? "Add a short description" : text}
-      onClick={(event) => {
-        event.stopPropagation();
-        setEditing(true);
-      }}
-    >
-      <span>{muted ? null : text}</span>
-      <Icon name="edit" />
-    </button>
-  );
+  // Older payloads without saved attention fall back to the follow-up flag.
+  const reason = person.follow_up?.needed ? person.follow_up.reason : null;
+  return reason ? [{ code: reason, label: FOLLOW_UP_LABEL[reason] ?? "Needs follow-up" }] : [];
 }
 
-function NextTask({ task }: { task?: PersonTask | null }) {
-  if (!task) return null;
-  const overdue = task.due_status === "overdue";
-  return (
-    <span className="contacts-task" title={task.due_date ? `${task.title} · due ${task.due_date}` : task.title}>
-      <span className="contacts-task-title">{task.title}</span>
-      {task.due_date ? (
-        <span className={`contacts-due${overdue ? " is-overdue" : task.due_status === "today" ? " is-today" : ""}`}>
-          <time dateTime={task.due_date}>{formatDue(task.due_date)}</time>
-          {overdue ? <span className="sr-only">, overdue</span> : null}
-        </span>
-      ) : null}
-    </span>
-  );
-}
-
-function AttentionCell({ person }: { person: BoardPerson }) {
-  const reasons = person.attention_reasons;
-  if (reasons === undefined) {
-    // Older payloads without saved attention fall back to the follow-up flag.
-    const reason = person.follow_up?.needed ? person.follow_up.reason : null;
-    return reason ? (
-      <span className="contacts-pill is-warn">{FOLLOW_UP_LABEL[reason] ?? "Needs follow-up"}</span>
-    ) : null;
-  }
+function AttentionPills({ reasons }: { reasons: AttentionReason[] }) {
   if (reasons.length === 0) return null;
   const [first, ...rest] = reasons;
   if (rest.length === 0) {
@@ -146,6 +97,32 @@ function AttentionCell({ person }: { person: BoardPerson }) {
         <p key={reason.code}>{reason.label}{reason.count ? ` (${reason.count})` : ""}</p>
       ))}
     </details>
+  );
+}
+
+/**
+ * Next task and attention in one cell: the task, an Overdue or Due today
+ * pill beside it (otherwise its date), then any other reason for attention.
+ */
+function NextTaskCell({ person }: { person: BoardPerson }) {
+  const task = person.next_action;
+  const reasons = otherReasons(person);
+  if (!task && reasons.length === 0) return null;
+  const due = task?.due_date ?? null;
+  return (
+    <span className="contacts-task">
+      {task ? (
+        <span className="contacts-task-title" title={due ? `${task.title} · due ${due}` : task.title}>{task.title}</span>
+      ) : null}
+      {task && due && task.due_status === "overdue" ? (
+        <span className="contacts-pill is-warn"><time dateTime={due}>Overdue</time></span>
+      ) : task && due && task.due_status === "today" ? (
+        <span className="contacts-pill is-today"><time dateTime={due}>Due today</time></span>
+      ) : due ? (
+        <span className="contacts-due"><time dateTime={due}>{formatDue(due)}</time></span>
+      ) : null}
+      <AttentionPills reasons={reasons} />
+    </span>
   );
 }
 
@@ -201,13 +178,10 @@ function ContactRow({
         <span className={`contacts-pill contacts-sequence-${sequence}`}>{SEQUENCE_LABEL[sequence]}</span>
       </td>
       <td>
-        <NextTask task={person.next_action} />
+        <RipenessPill person={person} />
       </td>
       <td>
-        <AttentionCell person={person} />
-      </td>
-      <td>
-        <ContactDescriptionCell person={person} />
+        <NextTaskCell person={person} />
       </td>
     </tr>
   );
@@ -218,9 +192,8 @@ const COLUMNS: { label: string; icon: ReactNode }[] = [
   { label: "Role", icon: <Glyph name="card" /> },
   { label: "Company", icon: <Icon name="company" /> },
   { label: "Sequence", icon: <Glyph name="partial" /> },
+  { label: "Ripeness", icon: <AvocadoIcon stage="ripe" size={14} /> },
   { label: "Next task", icon: <Glyph name="clock" /> },
-  { label: "Attention", icon: <Glyph name="info" /> },
-  { label: "Summary", icon: <Glyph name="doc" /> },
 ];
 
 function ContactsTable({
@@ -265,9 +238,11 @@ function FilterCount({ value }: { value: number | null }) {
 }
 
 function needsAttentionNow(person: BoardPerson): boolean {
-  return person.attention_reasons !== undefined
+  const saved = person.attention_reasons !== undefined
     ? person.attention_reasons.length > 0
     : Boolean(person.follow_up?.needed);
+  // A thread going cold needs attention even before anything is saved for it.
+  return saved || ripenessOf(person)?.stage === "overripe";
 }
 
 /**
@@ -311,7 +286,7 @@ function ContactsFilters({
 }
 
 type BoardViewMode = "contacts" | "tasks";
-type ContactsSort = "attention" | "name" | "due";
+type ContactsSort = "attention" | "name" | "due" | "ripeness" | "recent";
 type ContactsViewPreferences = {
   view: BoardViewMode;
   sequenceFilter: SequenceFilter;
@@ -340,22 +315,34 @@ function readContactsView(): ContactsViewPreferences {
         ? values.sequenceFilter as SequenceFilter : "all",
       contactQuery: typeof values.contactQuery === "string" ? values.contactQuery : "",
       needsAttention: values.needsAttention === true,
-      sort: values.sort === "name" || values.sort === "due" ? values.sort : "attention",
+      sort: values.sort === "name" || values.sort === "due" || values.sort === "ripeness" || values.sort === "recent"
+        ? values.sort : "attention",
     };
   } catch {
     return DEFAULT_CONTACTS_VIEW;
   }
 }
 
-function compareContacts(a: BoardPerson, b: BoardPerson, sort: ContactsSort): number {
+function compareContacts(
+  a: BoardPerson,
+  b: BoardPerson,
+  sort: ContactsSort,
+  opened: Record<string, number> = {},
+): number {
   let order: number;
-  if (sort === "name") {
+  if (sort === "recent") {
+    // Most recently opened first; people never opened here follow.
+    order = (opened[b.person_id] ?? 0) - (opened[a.person_id] ?? 0);
+  } else if (sort === "name") {
     order = personName(a).toLocaleLowerCase().localeCompare(personName(b).toLocaleLowerCase());
   } else if (sort === "due") {
     // Canonical task dates are YYYY-MM-DD. Missing dates follow every dated task.
     const first = a.next_action?.due_date;
     const second = b.next_action?.due_date;
     order = first && second ? first.localeCompare(second) : first ? -1 : second ? 1 : 0;
+  } else if (sort === "ripeness") {
+    // Coldest first: overripe (longest wait first), then ripe, then unripe.
+    order = ripenessRank(ripenessOf(a)) - ripenessRank(ripenessOf(b));
   } else {
     order = (a.attention_rank ?? 9999) - (b.attention_rank ?? 9999);
   }
@@ -459,6 +446,12 @@ export function BoardView() {
   const [previewStep, setPreviewStep] = useState<PreviewStep | undefined>();
   const preview = useRef<PreviewHandle>(null);
   const returnFocus = useRef<HTMLElement | null>(null);
+  // Read when the page opens or the sort is picked, not on every open, so
+  // opening someone never reorders the list (or Previous/Next) under you.
+  const [openedOrder, setOpenedOrder] = useState(readRecentlyOpened);
+  useEffect(() => {
+    if (sort === "recent") setOpenedOrder(readRecentlyOpened());
+  }, [sort]);
 
   useEffect(() => {
     try {
@@ -483,6 +476,7 @@ export function BoardView() {
   function openPreview(id: string, step?: PreviewStep) {
     const next = () => {
       returnFocus.current = document.getElementById(`preview-${id}`);
+      noteOpened(id);
       transition(() => {
         setPreviewStep(step);
         setSelected(id);
@@ -583,7 +577,7 @@ export function BoardView() {
     .filter((person) => sequenceFilter === "all" || sequenceOf(person) === sequenceFilter)
     .filter((person) => matchesContact(person, contactQuery))
     .filter(person => !needsAttention || needsAttentionNow(person))
-    .sort((a, b) => compareContacts(a, b, sort));
+    .sort((a, b) => compareContacts(a, b, sort, openedOrder));
   const attentionCount = view === "contacts" ? people.filter(needsAttentionNow).length : null;
   const empty = board !== null && people.length === 0;
   const selectedIndex = view === "contacts" && selected
@@ -689,6 +683,8 @@ export function BoardView() {
                     <option value="attention">Attention</option>
                     <option value="name">Name</option>
                     <option value="due">Next task due</option>
+                    <option value="ripeness">Ripeness</option>
+                    <option value="recent">Recently opened</option>
                   </select>
                 </label>
               ) : null}
@@ -719,7 +715,7 @@ export function BoardView() {
                   people={people}
                   heading="Open tasks"
                   matches={(task) => matchesTask(task, sequenceFilter, contactQuery)
-                    && (!needsAttention || people.some(p => p.person_id === task.person_id && Boolean(p.attention_reasons?.length))
+                    && (!needsAttention || people.some(p => p.person_id === task.person_id && needsAttentionNow(p))
                       || task.due_status === "overdue" || task.due_status === "today")}
                 />
                 <GlobalSuggestions query={contactQuery} status={sequenceFilter} onOpen={openPreview} />

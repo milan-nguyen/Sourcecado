@@ -213,7 +213,7 @@ describe("Contacts and person-file routes", () => {
     ).toBeInTheDocument();
     const table = screen.getByRole("table", { name: "Contacts" });
     expect(within(table).getAllByRole("columnheader").map((header) => header.textContent)).toEqual([
-      "Person", "Role", "Company", "Sequence", "Next task", "Attention", "Summary",
+      "Person", "Role", "Company", "Sequence", "Ripeness", "Next task",
     ]);
     // No eyebrow or narrating sentence above the table, and no placeholder copy in cells.
     expect(container.querySelector(".eyebrow")).toBeNull();

@@ -24,6 +24,7 @@ import { DriveEvidence, MeetingEvidence } from "./person/PersonEvidence";
 import { NextTasks, useOpenTasks } from "./person/NextTasks";
 import { SuccessorHandoff } from "./person/SuccessorHandoff";
 import { transition } from "./motion";
+import { noteOpened } from "./recentlyOpened";
 
 import {
   defaultPersonDescriptions,
@@ -122,6 +123,7 @@ export function PersonFileView({
   const showTab = (id: TabId) => transition(() => setTab(id), { kind: "tab" });
   const details = useRef<PersonDetailsHandle>(null);
   const editButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => noteOpened(personId), [personId]);
   const openTasks = useOpenTasks(personId);
 
   useEffect(() => {

@@ -12,6 +12,7 @@ import { Glyph, type GlyphName } from "../generative/ResultCard";
 import { personInitials } from "../personName";
 import {PersonDetailsEditor,clearPersonCorrectionDraft,type PersonDetailsHandle} from "./PersonDetailsEditor";
 import { SequencePill } from "./SequencePill";
+import { RipenessMeter } from "./Ripeness";
 
 function reviewValue(value: Record<string, unknown> | null | undefined): string {
   if (!value) return "No saved value";
@@ -262,6 +263,7 @@ export const PersonPreview = forwardRef<PreviewHandle, {
             onClick={() => void undoFlag()}><Icon name="reply"/>Undo</button> : null}
         </span> : null}
       </div>
+      <RipenessMeter person={person} />
       {flagOpen || flagDirty ? <form className="preview-flag" data-unsaved={flagDirty ? "true" : undefined}
         onKeyDown={event => {
           if (event.key !== "Escape") return;

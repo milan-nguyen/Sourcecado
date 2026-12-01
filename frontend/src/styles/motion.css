@@ -14,6 +14,12 @@
 @keyframes motion-slide-out-left { to { opacity: 0; transform: translateX(-32px); } }
 @keyframes motion-dialog-in { from { opacity: 0; transform: translateY(16px) scale(.94); } }
 @keyframes motion-dialog-out { to { opacity: 0; transform: translateY(6px) scale(.96); } }
+@keyframes ripeness-fill-in { from { transform: scaleX(0); } }
+@keyframes ripeness-marker-in { from { left: 0; opacity: 0; } }
+@keyframes ripeness-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--pit) 0%, transparent); }
+  50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--pit) 35%, transparent); }
+}
 
 @media (prefers-reduced-motion: no-preference) {
   /* Only named elements move. The rest of the page swaps at once, so the
@@ -131,6 +137,20 @@
 
   ::view-transition-new(pf-panel) {
     animation: motion-rise-in var(--motion-short) var(--ease-enter) both;
+  }
+
+  /* --- Ripeness ------------------------------------------------------- */
+  /* The meter fills to its spot; overripe pills pulse twice to be noticed. */
+  .ripeness-fill {
+    animation: ripeness-fill-in 700ms var(--ease-enter) both;
+  }
+
+  .ripeness-marker {
+    animation: ripeness-marker-in 700ms var(--ease-enter) both;
+  }
+
+  .ripeness-pill.is-overripe {
+    animation: ripeness-pulse 1.2s var(--ease-move) 2;
   }
 
   /* Browsers without View Transitions still ease the new content in. */
