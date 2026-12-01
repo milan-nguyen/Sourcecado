@@ -31,6 +31,7 @@ import { GlobalRail, type RailOperator } from "./GlobalRail";
 import { RailIcon } from "./RailIcon";
 import { readRailCollapsed, writeRailCollapsed } from "./railPreference";
 import { parseHash } from "./route";
+import { transition } from "../motion";
 import { readShellCache, writeShellCache } from "./sessionCache";
 import { getSessionsForBoot } from "./sessionBootstrap";
 
@@ -69,8 +70,10 @@ export function AppShell() {
     setSearchOpen(true);
   }
   function closeSearch() {
-    setSearchOpen(false);
-    window.setTimeout(() => searchReturnFocusRef.current?.focus(), 0);
+    transition(() => setSearchOpen(false), {
+      kind: "dialog",
+      after: () => window.setTimeout(() => searchReturnFocusRef.current?.focus(), 0),
+    });
   }
   function closeRail() {
     if (railFocusTimerRef.current !== null) {
@@ -82,8 +85,10 @@ export function AppShell() {
   }
   useEffect(() => {
     const onHashChange = () => {
-      setRoute(parseHash(window.location.hash));
-      setRailOpen(false);
+      transition(() => {
+        setRoute(parseHash(window.location.hash));
+        setRailOpen(false);
+      }, { kind: "page" });
     };
     window.addEventListener("hashchange", onHashChange);
     return () => window.removeEventListener("hashchange", onHashChange);

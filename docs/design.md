@@ -70,8 +70,10 @@
 ## Motion
 - **Approach:** Minimal-functional, with one allowance for warmth in low-density moments.
 - **Use:** inspector slide-in, command-palette fade, row hover, filter-chip toggle. A gentle entrance is OK in ledger "win"/celebration moments only. Nothing that slows an operator.
-- **Easing:** enter `ease-out` · exit `ease-in` · move `ease-in-out`.
-- **Duration:** micro 50–100ms · short 150–250ms · medium 250–400ms · long 400–700ms (low-density moments only).
+- **Easing:** enter `ease-out` · exit `ease-in` · move `ease-in-out`. Tokens: `--ease-enter`, `--ease-exit`, `--ease-move`.
+- **Duration:** micro 50–100ms · short 150–250ms · medium 250–400ms · long 400–700ms (low-density moments only). Tokens: `--motion-micro` 140ms, `--motion-short` 240ms, `--motion-medium` 320ms; switches move 14–48px.
+- **How:** switches and closes (page changes, the Contacts preview, the command dialogs, People ⇄ Tasks, Person File tabs) run through `transition()` in `frontend/src/motion.ts`, a View Transition that names only that kind's elements; `frontend/src/styles/motion.css` holds the rules. Things that appear use keyframes on mount. Browsers without View Transitions switch instantly. Everything sits behind `prefers-reduced-motion: no-preference`.
+- **Never animated:** table rows reordering on sort or filter, streaming text per token, anything over 250ms in dense surfaces.
 
 ## Design Decisions & Risks
 - **Risk taken — warm cream/greige neutrals instead of cold white.** Gain: instant warmth and differentiation at zero density cost. Guard: keep text genuinely dark (`#2B2722`) so cream reads cozy, not muddy.
@@ -88,4 +90,5 @@
 | 2026-11-02 | Contacts follows the Attio records-table pattern | One title row (name, count, icon actions, one Gmail status chip), one toolbar line (view tabs with counts, attention and sort chips, search), sentence-case headers with small icons, light gridlines, tinted pills, a count footer, and no eyebrow or narrating copy. The person preview header shows avatar, name, "N of M" record navigation and Close, as in Clay. All saved people appear; people kept before outreach show as Not started. |
 | 2026-11-02 | Empty work stays behind one icon button | A description shows its text, owner and an Edit icon, or one "Add description" button; the editor opens only while editing. Outreach starts as one "Draft email" button. From 1100px the Contacts preview floats over the right of the table (420px, shadow) instead of narrowing it. The preview reuses the Person File sequence pill and Details list, and its attention flag sits behind a "Flag" button or a warn chip. |
 | 2026-11-02 | Skills and Memory follow the Contacts pattern | One title row (name, count, one "New" button). Skills is a list beside the selected skill: name, `/command` chip, Built in or Edited pill, then description, use-when and instructions with no field labels; Edit and Delete or Reset are icon buttons, and editing happens in place. Memory is one hairline list: `#id`, text, date or a Review pill with Keep, and Edit and Delete icons. Deletes ask inline. No narrating copy. |
+| 2026-12-01 | Switches ease instead of cutting | Page changes, the Contacts preview (open, close, previous/next), ⌘K and Find saved person, People ⇄ Tasks and Person File tabs use 140–320ms View Transitions with motion tokens, visible enough to read as a change of place yet short enough that long sessions never wait on it; reduced motion turns it all off. |
 | 2026-08-28 | Owl mascot replaced the geometric avocado dock icon | New painted brand set: flight pose as the app icon, mapping pose on empty threads, meadow pose stored, landing-hero on first-run welcome, light social card on the README. |
