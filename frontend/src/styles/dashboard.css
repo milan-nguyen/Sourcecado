@@ -27,7 +27,16 @@
 
 .home-heading h1 {
   margin: 0;
-  font-size: 24px;
+  font-size: 28px;
+}
+
+/* The greeting's one flourish: the name in green italic serif. */
+.home-name {
+  color: var(--accent);
+  font-family: "Times New Roman", Times, serif;
+  font-size: 1.12em;
+  font-style: italic;
+  font-weight: 500;
 }
 
 .home-demo-pill {

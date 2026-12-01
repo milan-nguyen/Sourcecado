@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { followUpHash, parseHash } from "../src/app/route";
+import { followUpHash, landingHash, parseHash } from "../src/app/route";
 
 describe("app route parser", () => {
+  it("lands a bare visit on the dashboard and leaves every other link alone", () => {
+    for (const bare of ["", "#", "#/"]) expect(landingHash(bare)).toBe("#/home");
+    for (const kept of ["#/home", "#/board", "#/chat", "#/chat/abc", "#/people/p1"]) expect(landingHash(kept)).toBeNull();
+  });
+
   it("parses Home, Board and decoded person-file destinations", () => {
     expect(parseHash("#/home")).toEqual({ kind: "home" });
     expect(parseHash("#/board")).toEqual({ kind: "board" });

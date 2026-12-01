@@ -132,15 +132,16 @@ describe("App shell routing", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Skills" })).toBeInTheDocument();
   });
 
-  it("opens Home from the logo", async () => {
+  it("opens the dashboard from the logo and the Dashboard rail item", async () => {
     window.location.hash = "#/home";
 
     render(<App />);
 
-    expect(await screen.findByRole("heading", { level: 1, name: "Home" })).toBeInTheDocument();
-    const logo = screen.getByRole("link", { name: "Sourcecado home" });
-    expect(logo).toHaveAttribute("href", "#/home");
-    expect(logo).toHaveAttribute("aria-current", "page");
+    expect(await screen.findByRole("heading", { level: 1, name: /^Hello / })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sourcecado home" })).toHaveAttribute("href", "#/home");
+    const dashboard = screen.getByRole("link", { name: "Dashboard" });
+    expect(dashboard).toHaveAttribute("href", "#/home");
+    expect(dashboard).toHaveAttribute("aria-current", "page");
   });
 
   it("renders Contacts as a direct durable rail destination", async () => {

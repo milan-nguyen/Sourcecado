@@ -1,6 +1,7 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 
 import { getBoard, type BoardPerson } from "../api";
+import { currentFirstName } from "../auth";
 import { openContactsWith } from "../Board";
 import { LineChart, type LinePoint } from "../dashboard/LineChart";
 import { StackedBarChart, type BarSeries, type StackedBar } from "../dashboard/StackedBarChart";
@@ -12,6 +13,7 @@ import {
   type SemesterId,
 } from "../dashboard/mockStats";
 import { ripenessOf } from "../ripeness";
+import { CountUp } from "../dashboard/CountUp";
 
 const percent = (rate: number) => `${Math.round(rate * 100)}%`;
 
@@ -31,21 +33,27 @@ const REPLY_SERIES: BarSeries[] = [
  */
 export function HomePage() {
   const [semester, setSemester] = useState<SemesterId>(CURRENT_SEMESTER);
+  // The slow reveal plays when you land; later semester switches replay quickly.
+  const [quick, setQuick] = useState(false);
   const stats = useMemo(() => getDashboardStats(semester), [semester]);
   const inProgress = semester === CURRENT_SEMESTER;
+  const pickSemester = (next: SemesterId) => {
+    setQuick(true);
+    setSemester(next);
+  };
 
   return (
-    <main className="route-page home-page">
+    <main className={`route-page home-page${quick ? " is-quick" : ""}`}>
       <header className="home-titlebar">
         <div className="home-heading">
-          <h1>Home</h1>
+          <h1>Hello <em className="home-name">{currentFirstName() || "there"}</em></h1>
           <span className="home-demo-pill" title="These semester numbers are sample data for testing and demos.">
             Demo data
           </span>
         </div>
         <div className="contacts-view-switch" role="group" aria-label="Semester">
           {SEMESTERS.map((item) => (
-            <button key={item.id} type="button" aria-pressed={item.id === semester} onClick={() => setSemester(item.id)}>
+            <button key={item.id} type="button" aria-pressed={item.id === semester} onClick={() => pickSemester(item.id)}>
               {item.label}
             </button>
           ))}
@@ -54,7 +62,7 @@ export function HomePage() {
 
       <NeedsYouToday />
 
-      <StatTiles stats={stats} inProgress={inProgress} />
+      <StatTiles stats={stats} inProgress={inProgress} quick={quick} />
 
       {/* Keyed by semester so the charts draw in again for the new numbers. */}
       <div className="home-charts" key={semester}>
@@ -65,7 +73,7 @@ export function HomePage() {
   );
 }
 
-function StatTiles({ stats, inProgress }: { stats: DashboardStats; inProgress: boolean }) {
+function StatTiles({ stats, inProgress, quick }: { stats: DashboardStats; inProgress: boolean; quick: boolean }) {
   const before = stats.previous;
   const change = (now: number, then: number) => {
     const delta = Math.round(((now - then) / then) * 100);
@@ -81,23 +89,37 @@ function StatTiles({ stats, inProgress }: { stats: DashboardStats; inProgress: b
   };
   return (
     <section className="home-tiles" aria-label={`${stats.label} totals`}>
-      <Tile label={inProgress ? "People emailed so far" : "People emailed"} value={stats.emailed.toLocaleString()}
-        note={before ? change(stats.emailed, before.emailed) : null} />
-      <Tile label="Responded" value={stats.responded.toLocaleString()} note={`${percent(stats.responseRate)} of emailed`} />
-      <Tile label="Response rate" value={percent(stats.responseRate)}
+      <Tile index={0} quick={quick} label={inProgress ? "People emailed so far" : "People emailed"} value={stats.emailed}
+        format={count} note={before ? change(stats.emailed, before.emailed) : null} />
+      <Tile index={1} quick={quick} label="Responded" value={stats.responded} format={count}
+        note={`${percent(stats.responseRate)} of emailed`} />
+      <Tile index={2} quick={quick} label="Response rate" value={stats.responseRate} format={percent}
         note={before ? points(stats.responseRate, before.responseRate) : null} />
-      <Tile label="No response" value={percent(1 - stats.responseRate)} note={`${stats.noResponse.toLocaleString()} people`} />
-      <Tile label="Median days to reply" value={stats.medianReplyDays.toFixed(1)}
+      <Tile index={3} quick={quick} label="No response" value={1 - stats.responseRate} format={percent}
+        note={`${stats.noResponse.toLocaleString()} people`} />
+      <Tile index={4} quick={quick} label="Median days to reply" value={stats.medianReplyDays} format={(n) => n.toFixed(1)}
         note={before ? days(stats.medianReplyDays, before.medianReplyDays) : null} />
     </section>
   );
 }
 
-function Tile({ label, value, note }: { label: string; value: string; note: string | null }) {
+const count = (value: number) => Math.round(value).toLocaleString();
+
+function Tile({ index, quick, label, value, format, note }: {
+  index: number;
+  quick: boolean;
+  label: string;
+  value: number;
+  format: (value: number) => string;
+  note: string | null;
+}) {
   return (
     <div className="home-tile">
       <span className="home-tile-label">{label}</span>
-      <strong className="home-tile-value">{value}</strong>
+      <strong className="home-tile-value">
+        {/* Counts once the tile has risen into place (see motion.css). */}
+        <CountUp value={value} format={format} delay={quick ? 0 : 450 + index * 100} duration={quick ? 600 : 1400} />
+      </strong>
       {note ? <span className="home-tile-note">{note}</span> : null}
     </div>
   );
@@ -165,8 +187,8 @@ function EmailedChart({ stats }: { stats: DashboardStats }) {
           <caption className="sr-only">People emailed by week, {stats.label}</caption>
           <thead><tr><th scope="col">Week</th><th scope="col">Dates</th><th scope="col">Emailed</th><th scope="col">Total</th></tr></thead>
           <tbody>
-            {stats.weeks.map((week) => (
-              <tr key={week.start}>
+            {stats.weeks.map((week, index) => (
+              <tr key={week.start} style={{ "--row-index": index } as CSSProperties}>
                 <td>{week.week}</td>
                 <td>{shortDate(week.start)} – {shortDate(week.end)}</td>
                 <td>{week.emailed ?? "—"}</td>
@@ -217,8 +239,8 @@ function RepliesChart({ stats }: { stats: DashboardStats }) {
           <caption className="sr-only">Replies by month, {stats.label}</caption>
           <thead><tr><th scope="col">Month</th><th scope="col">Responded</th><th scope="col">No response</th><th scope="col">Response rate</th></tr></thead>
           <tbody>
-            {stats.months.map((month) => (
-              <tr key={month.key}>
+            {stats.months.map((month, index) => (
+              <tr key={month.key} style={{ "--row-index": index } as CSSProperties}>
                 <td>{month.label}</td>
                 <td>{month.responded}</td>
                 <td>{month.noResponse}</td>

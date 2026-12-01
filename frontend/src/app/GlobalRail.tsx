@@ -155,8 +155,7 @@ export function GlobalRail({ open, collapsed, operator, route, sessions, schedul
             className="app-identity"
             href="#/home"
             aria-label="Sourcecado home"
-            aria-current={route.kind === "home" ? "page" : undefined}
-            data-tooltip={tip("Home")}
+            data-tooltip={tip("Dashboard")}
           >
             <img className="app-mark" src="/favicon.png" alt="" width={28} height={28} />
             <span className="rail-label">Sourcecado</span>
@@ -196,6 +195,7 @@ export function GlobalRail({ open, collapsed, operator, route, sessions, schedul
           <span className="rail-label">New chat</span>
         </button>
         <div className="destination-links">
+          <RailLink href="#/home" icon="dashboard" tooltip={tip("Dashboard")} current={route.kind === "home"}>Dashboard</RailLink>
           <RailLink href="#/board" icon="contacts" tooltip={tip("Contacts")} current={route.kind === "board" || route.kind === "person"}>Contacts</RailLink>
           <RailLink
             href="#/scheduled"

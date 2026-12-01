@@ -10,6 +10,11 @@ export type AppRoute =
   | { kind: "quarantine" }
   | { kind: "chat"; sessionId?: string; personId?: string };
 
+/** The dashboard is the landing page: a bare visit goes Home; any other link is kept. */
+export function landingHash(hash: string): string | null {
+  return hash === "" || hash === "#" || hash === "#/" ? "#/home" : null;
+}
+
 export function parseHash(hash: string): AppRoute {
   if (hash === "#/home") return { kind: "home" };
   if (hash === "#/board") return { kind: "board" };

@@ -1,7 +1,10 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
+import type { Session } from "@supabase/supabase-js";
+
 import type { BoardPerson } from "../src/api";
+import { rememberSession } from "../src/auth";
 import { getDashboardStats, SEMESTERS } from "../src/dashboard/mockStats";
 import { HomePage } from "../src/routes/HomePage";
 
@@ -47,7 +50,8 @@ describe("Home", () => {
   it("labels the numbers as demo data and shows the current semester's totals", () => {
     render(<HomePage />);
     const stats = getDashboardStats("fall-2026");
-    expect(screen.getByRole("heading", { level: 1, name: "Home" })).toBeInTheDocument();
+    // No sign-in in tests (as in the local build), so the greeting falls back.
+    expect(screen.getByRole("heading", { level: 1, name: "Hello there" })).toBeInTheDocument();
     expect(screen.getByText("Demo data")).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Fall 2026" })).toHaveAttribute("aria-pressed", "true");
     expect(tile("People emailed so far")).toHaveTextContent(String(stats.emailed));
@@ -55,6 +59,17 @@ describe("Home", () => {
     expect(tile("Response rate")).toHaveTextContent("vs Spring 2026");
     expect(screen.getByRole("region", { name: "People emailed" })).toBeInTheDocument();
     expect(screen.getByRole("region", { name: "Replies" })).toBeInTheDocument();
+  });
+
+  it("greets the signed-in person by first name from their Google profile", () => {
+    rememberSession({ access_token: "t", user: { user_metadata: { full_name: "Ada Lovelace" } } } as unknown as Session);
+    try {
+      render(<HomePage />);
+      const heading = screen.getByRole("heading", { level: 1, name: "Hello Ada" });
+      expect(within(heading).getByText("Ada").tagName).toBe("EM");
+    } finally {
+      rememberSession(null);
+    }
   });
 
   it("switches semesters", () => {

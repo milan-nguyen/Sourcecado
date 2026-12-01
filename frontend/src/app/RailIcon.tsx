@@ -2,6 +2,14 @@
 // 16px by default so a row reads as a 16px icon beside a 13px label. They are
 // decoration: every control that uses one also carries an accessible name.
 const PATHS = {
+  dashboard: (
+    <>
+      <rect x="3.5" y="3.5" width="7" height="9" rx="1.5" />
+      <rect x="13.5" y="3.5" width="7" height="5" rx="1.5" />
+      <rect x="13.5" y="11.5" width="7" height="9" rx="1.5" />
+      <rect x="3.5" y="15.5" width="7" height="5" rx="1.5" />
+    </>
+  ),
   contacts: (
     <>
       <circle cx="9" cy="8" r="3.5" />

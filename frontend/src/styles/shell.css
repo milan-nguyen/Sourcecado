@@ -1,5 +1,19 @@
 /* Warm Operator shell: app-shell, rail navigation, command palette, alerts. */
 
+/* Text for screen readers only. Many components use this class; without the
+   rule their hidden text showed on screen. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 * {
   box-sizing: border-box;
 }
