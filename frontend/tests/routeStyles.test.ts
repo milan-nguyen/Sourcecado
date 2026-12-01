@@ -21,3 +21,11 @@ describe("Settings route styles", () => {
     );
   });
 });
+
+describe("Settings layout", () => {
+  it("is one column of matching cards with 13px text or larger", () => {
+    expect(styles).toMatch(/\.settings-grid\s*\{[^}]*grid-template-columns:\s*minmax\(0, 1fr\);/);
+    expect(styles).toMatch(/\.settings-card,\s*\.settings-section\s*\{[^}]*border:\s*1px solid var\(--border\);[^}]*background:\s*var\(--surface\);/);
+    expect(styles).toMatch(/\.provider-verification-status,\s*\.provider-selected\s*\{[^}]*font-size:\s*13px;/);
+  });
+});

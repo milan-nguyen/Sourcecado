@@ -7,6 +7,7 @@ import {
   type FormEvent,
   type KeyboardEvent,
   type PointerEvent as ReactPointerEvent,
+  type ReactNode,
 } from "react";
 
 import type { SessionRow } from "../api";
@@ -96,6 +97,14 @@ export function GlobalRail({ open, collapsed, operator, route, sessions, schedul
   // Labels are hidden in the icon column, so each control names itself with a
   // tooltip. The expanded rail already shows the label.
   const tip = (label: string) => (iconColumn ? label : undefined);
+  // Skills and Memory live under "Customize agent". The group opens itself
+  // whenever one of them is the current page, so the page is never hidden.
+  const onCustomizePage = route.kind === "skills" || route.kind === "memory";
+  const [customizeOpen, setCustomizeOpen] = useState(onCustomizePage);
+  useEffect(() => {
+    if (onCustomizePage) setCustomizeOpen(true);
+  }, [onCustomizePage]);
+
   // The full rail's width is the operator's to drag (wide windows only).
   const resizable = !narrow && !iconColumn;
   const [width, setWidth] = useState(readRailWidth);
@@ -287,17 +296,27 @@ export function GlobalRail({ open, collapsed, operator, route, sessions, schedul
             Scheduled
           </RailLink>
           <RailLink href="#/connections" icon="connections" tooltip={tip("Connections")} current={route.kind === "connections"}>Connections</RailLink>
-          <RailLink href="#/skills" icon="skills" tooltip={tip("Skills")} current={route.kind === "skills"}>Skills</RailLink>
-          <RailLink
-            href="#/memory"
-            icon="memory"
-            tooltip={tip("Memory")}
-            current={route.kind === "memory"}
-            badge={memoryReviewCount}
+          <RailGroup
+            label="Customize agent"
+            icon="customize"
+            tooltip={tip("Customize agent")}
+            open={customizeOpen}
+            onToggle={() => setCustomizeOpen((value) => !value)}
+            badge={customizeOpen ? 0 : memoryReviewCount}
             badgeLabel={`Saved memory: ${memoryReviewCount} waiting for review`}
           >
-            Memory
-          </RailLink>
+            <RailLink href="#/skills" icon="skills" tooltip={tip("Skills")} current={route.kind === "skills"}>Skills</RailLink>
+            <RailLink
+              href="#/memory"
+              icon="memory"
+              tooltip={tip("Memory")}
+              current={route.kind === "memory"}
+              badge={memoryReviewCount}
+              badgeLabel={`Saved memory: ${memoryReviewCount} waiting for review`}
+            >
+              Memory
+            </RailLink>
+          </RailGroup>
           <RailLink
             href="#/quarantine"
             icon="inbox"
@@ -496,6 +515,55 @@ function ThreadRow({
           <RailIcon name="pin" filled={session.pinned} />
         </button>
       </span>
+    </div>
+  );
+}
+
+/**
+ * A disclosure in the rail: one row that opens to show its links indented
+ * underneath. While closed, it carries its children's badge so a count is
+ * never hidden.
+ */
+function RailGroup({
+  label,
+  icon,
+  tooltip,
+  open,
+  onToggle,
+  badge = 0,
+  badgeLabel,
+  children,
+}: {
+  label: string;
+  icon: RailIconName;
+  tooltip?: string;
+  open: boolean;
+  onToggle: () => void;
+  badge?: number;
+  badgeLabel?: string;
+  children: ReactNode;
+}) {
+  const listId = useId();
+  return (
+    <div className={`rail-group${open ? " is-open" : ""}`}>
+      <button
+        type="button"
+        className="rail-link rail-group-toggle"
+        aria-expanded={open}
+        aria-controls={listId}
+        data-tooltip={tooltip && badge > 0 ? `${tooltip} (${badge})` : tooltip}
+        onClick={onToggle}
+      >
+        <RailIcon name={icon} />
+        <span className="rail-label">{label}</span>
+        {badge > 0 ? (
+          <span className="rail-inbox-badge" aria-label={badgeLabel}>
+            <span className="rail-badge-count">{badge > 99 ? "99+" : badge}</span>
+          </span>
+        ) : null}
+        <span className="rail-group-chevron" aria-hidden="true"><RailIcon name="chevron" size={14} /></span>
+      </button>
+      {open ? <div id={listId} className="rail-group-items">{children}</div> : null}
     </div>
   );
 }

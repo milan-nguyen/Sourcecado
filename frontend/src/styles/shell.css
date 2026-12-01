@@ -351,6 +351,43 @@ img.app-mark {
   flex: 1;
 }
 
+/* "Customize agent": a rail row that opens to show Skills and Memory. The
+   toggle is a button dressed like the links around it. */
+.rail-group-toggle {
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rail-group-toggle[aria-expanded="true"] {
+  color: var(--text);
+}
+
+.rail-group-chevron {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  color: var(--muted);
+  transition: transform 160ms var(--ease-move, ease);
+}
+
+.rail-group.is-open .rail-group-chevron {
+  transform: rotate(90deg);
+}
+
+.rail-group-items {
+  display: grid;
+  gap: 2px;
+  margin-top: 2px;
+  padding-left: 18px;
+}
+
+.rail-group {
+  display: grid;
+  gap: 0;
+}
+
 .thread-link {
   display: flex;
   min-width: 0;
@@ -831,6 +868,15 @@ img.app-mark {
     justify-content: center;
     padding: 0;
     overflow: visible;
+  }
+
+  /* In the icon column the group's items line up with every other icon. */
+  .is-collapsed .rail-group-items {
+    padding-left: 0;
+  }
+
+  .is-collapsed .rail-group-chevron {
+    display: none;
   }
 
   .is-collapsed .thread-groups {

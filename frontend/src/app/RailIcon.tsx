@@ -31,6 +31,14 @@ const PATHS = {
       <path d="M12 17v4" />
     </>
   ),
+  customize: (
+    <>
+      <path d="M4 20 15 9" />
+      <path d="m13.5 7.5 3 3" />
+      <path d="M18 3v3M16.5 4.5h3M20 10v2M19 11h2M9 3v2M8 4h2" />
+    </>
+  ),
+  chevron: <path d="m9 6 6 6-6 6" />,
   skills: (
     <>
       <path d="M11 3l1.9 5.1L18 10l-5.1 1.9L11 17l-1.9-5.1L4 10l5.1-1.9z" />

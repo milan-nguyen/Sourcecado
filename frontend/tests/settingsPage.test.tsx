@@ -222,7 +222,7 @@ describe("SettingsPage", () => {
     expect(api.getConnectors).toHaveBeenCalledTimes(2);
   });
 
-  it("reserves card chrome for the interactive persona choice, not static info panels", async () => {
+  it("gives every settings section the same card, so the page reads as one column", async () => {
     api.getSettings.mockResolvedValue({
       persona: { id: "sourcing", name: "Sourcecado Sourcing Agent" },
       model: "configured-model-id",
@@ -233,17 +233,11 @@ describe("SettingsPage", () => {
 
     render(<SettingsPage />);
 
-    const persona = await screen.findByRole("region", { name: "On-duty persona" });
-    expect(persona).toHaveClass("settings-card");
-    expect(screen.getByRole("region", { name: "Operator" })).not.toHaveClass(
-      "settings-card",
-    );
-    expect(screen.getByRole("region", { name: "Model" })).not.toHaveClass(
-      "settings-card",
-    );
-    expect(screen.getByRole("region", { name: "Connections" })).not.toHaveClass(
-      "settings-card",
-    );
+    await screen.findByRole("region", { name: "On-duty persona" });
+    // settings-card and settings-section share one card style in route.css.
+    for (const name of ["Operator", "On-duty persona", "Model", "Connections"]) {
+      expect(screen.getByRole("region", { name }).className).toMatch(/\bsettings-(card|section)\b/);
+    }
   });
 
   it("persists a persona switch and updates the visible selected state", async () => {

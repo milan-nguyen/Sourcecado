@@ -689,6 +689,8 @@ describe("App shell routing", () => {
     ).toBeInTheDocument();
     expect(api.setLastDestination).not.toHaveBeenCalled();
 
+    // Skills lives under "Customize agent", closed until opened.
+    fireEvent.click(screen.getByRole("button", { name: "Customize agent" }));
     fireEvent.click(screen.getByRole("link", { name: "Skills" }));
     await waitFor(
       () => expect(api.setLastDestination).toHaveBeenCalledWith("#/skills"),

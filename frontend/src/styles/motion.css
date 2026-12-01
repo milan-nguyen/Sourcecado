@@ -141,6 +141,12 @@
     animation: motion-rise-in var(--motion-short) var(--ease-enter) both;
   }
 
+  /* --- Rail groups ---------------------------------------------------- */
+  /* Skills and Memory slide down out of "Customize agent". */
+  .rail-group-items {
+    animation: motion-rise-in var(--motion-short) var(--ease-enter) both;
+  }
+
   /* --- Ripeness ------------------------------------------------------- */
   /* The meter fills to its spot; overripe pills pulse twice to be noticed. */
   .ripeness-fill {

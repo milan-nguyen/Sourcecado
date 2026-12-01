@@ -341,3 +341,65 @@ describe("GlobalRail resizing", () => {
     expect(rail().style.getPropertyValue("--rail-width")).toBe("");
   });
 });
+
+describe("GlobalRail Customize agent group", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  function renderAt(kind: "skills" | "home", memoryReviewCount = 0) {
+    return render(
+      <GlobalRail
+        open={false}
+        collapsed={false}
+        operator={null}
+        route={kind === "skills" ? { kind: "skills" } : { kind: "home" }}
+        sessions={[]}
+        scheduledApprovalCount={0}
+        memoryReviewCount={memoryReviewCount}
+        heldEffectCount={0}
+        onToggleCollapsed={vi.fn()}
+        onNewChat={vi.fn()}
+        onOpenSession={vi.fn()}
+        onPin={vi.fn()}
+        onRename={vi.fn().mockResolvedValue(undefined)}
+        onSearch={vi.fn()}
+        onClose={vi.fn()}
+      />,
+    );
+  }
+
+  it("keeps Skills and Memory behind one Customize agent row until it is opened", () => {
+    stubMatchMedia(false);
+    renderAt("home");
+    const toggle = screen.getByRole("button", { name: "Customize agent" });
+    expect(toggle).toHaveAttribute("aria-expanded", "false");
+    expect(screen.queryByRole("link", { name: "Skills" })).toBeNull();
+
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("link", { name: "Skills" })).toHaveAttribute("href", "#/skills");
+    expect(screen.getByRole("link", { name: "Memory" })).toHaveAttribute("href", "#/memory");
+
+    fireEvent.click(toggle);
+    expect(screen.queryByRole("link", { name: "Memory" })).toBeNull();
+  });
+
+  it("opens itself on Skills or Memory, so the current page is never hidden", () => {
+    stubMatchMedia(false);
+    renderAt("skills");
+    expect(screen.getByRole("button", { name: "Customize agent" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("link", { name: "Skills" })).toHaveAttribute("aria-current", "page");
+  });
+
+  it("shows Memory's review count on the closed group", () => {
+    stubMatchMedia(false);
+    renderAt("home", 3);
+    const toggle = screen.getByRole("button", { name: /Customize agent/ });
+    expect(within(toggle).getByLabelText("Saved memory: 3 waiting for review")).toHaveTextContent("3");
+    fireEvent.click(toggle);
+    // Open: the count moves back onto Memory itself.
+    expect(within(toggle).queryByLabelText(/waiting for review/)).toBeNull();
+    expect(screen.getByRole("link", { name: "Memory" })).toHaveAccessibleDescription("Saved memory: 3 waiting for review");
+  });
+});
