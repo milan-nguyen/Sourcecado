@@ -10,7 +10,7 @@ import {
 } from "react";
 
 import type { SessionRow } from "../api";
-import { isHosted, signOut } from "../auth";
+import { currentFullName, isHosted, signOut } from "../auth";
 import { RailIcon, type RailIconName } from "./RailIcon";
 import { RAIL_WIDTH, clampRailWidth, readRailWidth, writeRailWidth } from "./railPreference";
 import type { AppRoute } from "./route";
@@ -144,9 +144,14 @@ export function GlobalRail({ open, collapsed, operator, route, sessions, schedul
     commitWidth(next);
   }
 
-  const operatorName = operator?.email || "Operator";
+  // The signed-in person's Google name first; the connected Gmail address
+  // when there is no sign-in (local build); "Operator" until either is known.
+  const userName = currentFullName();
+  const operatorName = userName || operator?.email || "Operator";
   const operatorTitle = operator?.persona ? `${operatorName} · ${operator.persona}` : operatorName;
-  const operatorInitial = operator?.email ? operator.email.charAt(0).toUpperCase() : null;
+  const operatorInitial = userName
+    ? userName.split(" ").slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join("")
+    : operator?.email ? operator.email.charAt(0).toUpperCase() : null;
 
   // `inert` isn't in @types/react's HTMLAttributes yet, so it's set as a
   // real DOM attribute rather than a JSX prop. This removes the closed

@@ -1,7 +1,10 @@
 import { fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
+import type { Session } from "@supabase/supabase-js";
+
 import { GlobalRail } from "../src/app/GlobalRail";
+import { rememberSession } from "../src/auth";
 import type { AppRoute } from "../src/app/route";
 
 const route: AppRoute = { kind: "skills" };
@@ -216,6 +219,21 @@ describe("GlobalRail footer", () => {
     expect(footer).toHaveTextContent("dana@codeology.club");
     expect(footer).toHaveTextContent("Research Analyst");
     expect(footer).not.toHaveTextContent("Sourcing Director");
+  });
+
+  it("names the signed-in person from their Google profile instead of the email", () => {
+    stubMatchMedia(false);
+    rememberSession({ access_token: "t", user: { user_metadata: { full_name: "Ada Lovelace" } } } as unknown as Session);
+    try {
+      renderCollapsible({ collapsed: false });
+      const footer = screen.getByRole("group", { name: "Signed-in operator" });
+      expect(footer).toHaveTextContent("Ada Lovelace");
+      expect(footer).toHaveTextContent("AL");
+      expect(footer).not.toHaveTextContent("dana@codeology.club");
+      expect(footer).toHaveTextContent("Research Analyst");
+    } finally {
+      rememberSession(null);
+    }
   });
 
   it("shows no persona line until settings load", () => {
