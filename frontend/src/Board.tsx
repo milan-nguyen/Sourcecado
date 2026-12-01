@@ -295,28 +295,35 @@ type ContactsViewPreferences = {
   sort: ContactsSort;
 };
 
-const CONTACTS_VIEW_KEY = "sourcecado:contacts-view:v1";
+const CONTACTS_VIEW_KEY = "sourcecado:contacts-view:v2";
+// v1 always saved a sort, even one never chosen. Its filters carry over;
+// its sort does not, so everyone lands on the new default once.
+const CONTACTS_VIEW_KEY_V1 = "sourcecado:contacts-view:v1";
 const DEFAULT_CONTACTS_VIEW: ContactsViewPreferences = {
   view: "contacts",
   sequenceFilter: "all",
   contactQuery: "",
   needsAttention: false,
-  sort: "attention",
+  // Pick up where you left off: the people you opened last come first.
+  sort: "recent",
 };
 
 function readContactsView(): ContactsViewPreferences {
   try {
-    const saved: unknown = JSON.parse(localStorage.getItem(CONTACTS_VIEW_KEY) ?? "null");
+    const current = localStorage.getItem(CONTACTS_VIEW_KEY);
+    const legacy = current === null ? localStorage.getItem(CONTACTS_VIEW_KEY_V1) : null;
+    const saved: unknown = JSON.parse(current ?? legacy ?? "null");
     if (!saved || typeof saved !== "object" || Array.isArray(saved)) return DEFAULT_CONTACTS_VIEW;
-    const values = saved as Record<string, unknown>;
+    const values: Record<string, unknown> = { ...(saved as Record<string, unknown>) };
+    if (legacy !== null) delete values.sort;
     return {
       view: values.view === "tasks" ? "tasks" : "contacts",
       sequenceFilter: SEQUENCE_FILTERS.some(filter => filter.value === values.sequenceFilter)
         ? values.sequenceFilter as SequenceFilter : "all",
       contactQuery: typeof values.contactQuery === "string" ? values.contactQuery : "",
       needsAttention: values.needsAttention === true,
-      sort: values.sort === "name" || values.sort === "due" || values.sort === "ripeness" || values.sort === "recent"
-        ? values.sort : "attention",
+      sort: values.sort === "attention" || values.sort === "name" || values.sort === "due" || values.sort === "ripeness"
+        ? values.sort : DEFAULT_CONTACTS_VIEW.sort,
     };
   } catch {
     return DEFAULT_CONTACTS_VIEW;
@@ -344,8 +351,10 @@ function compareContacts(
 ): number {
   let order: number;
   if (sort === "recent") {
-    // Most recently opened first; people never opened here follow.
-    order = (opened[b.person_id] ?? 0) - (opened[a.person_id] ?? 0);
+    // Most recently opened first; people never opened here follow in
+    // attention order, so a fresh browser still shows a useful list.
+    order = (opened[b.person_id] ?? 0) - (opened[a.person_id] ?? 0)
+      || (a.attention_rank ?? 9999) - (b.attention_rank ?? 9999);
   } else if (sort === "name") {
     order = personName(a).toLocaleLowerCase().localeCompare(personName(b).toLocaleLowerCase());
   } else if (sort === "due") {

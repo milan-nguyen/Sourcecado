@@ -1,8 +1,18 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+} from "react";
 
 import type { SessionRow } from "../api";
 import { isHosted, signOut } from "../auth";
 import { RailIcon, type RailIconName } from "./RailIcon";
+import { RAIL_WIDTH, clampRailWidth, readRailWidth, writeRailWidth } from "./railPreference";
 import type { AppRoute } from "./route";
 
 // Mirrors the off-canvas breakpoint in styles/shell.css's
@@ -86,6 +96,54 @@ export function GlobalRail({ open, collapsed, operator, route, sessions, schedul
   // Labels are hidden in the icon column, so each control names itself with a
   // tooltip. The expanded rail already shows the label.
   const tip = (label: string) => (iconColumn ? label : undefined);
+  // The full rail's width is the operator's to drag (wide windows only).
+  const resizable = !narrow && !iconColumn;
+  const [width, setWidth] = useState(readRailWidth);
+  const [resizing, setResizing] = useState(false);
+
+  function commitWidth(next: number) {
+    const clamped = clampRailWidth(next);
+    setWidth(clamped);
+    writeRailWidth(clamped);
+  }
+
+  function startResize(event: ReactPointerEvent<HTMLDivElement>) {
+    // Primary button only (a right-click opens the menu, not a drag).
+    if (event.button > 0) return;
+    event.preventDefault();
+    const left = railRef.current?.getBoundingClientRect().left ?? 0;
+    const handle = event.currentTarget;
+    handle.setPointerCapture?.(event.pointerId);
+    setResizing(true);
+    let latest = width;
+    const move = (moveEvent: PointerEvent) => {
+      if (!Number.isFinite(moveEvent.clientX)) return;
+      latest = clampRailWidth(moveEvent.clientX - left);
+      setWidth(latest);
+    };
+    const end = () => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", end);
+      handle.removeEventListener("pointercancel", end);
+      setResizing(false);
+      writeRailWidth(latest);
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", end);
+    handle.addEventListener("pointercancel", end);
+  }
+
+  function resizeWithKeys(event: KeyboardEvent<HTMLDivElement>) {
+    const next = event.key === "ArrowLeft" ? width - 16
+      : event.key === "ArrowRight" ? width + 16
+        : event.key === "Home" ? RAIL_WIDTH.min
+          : event.key === "End" ? RAIL_WIDTH.max
+            : null;
+    if (next === null) return;
+    event.preventDefault();
+    commitWidth(next);
+  }
+
   const operatorName = operator?.email || "Operator";
   const operatorTitle = operator?.persona ? `${operatorName} · ${operator.persona}` : operatorName;
   const operatorInitial = operator?.email ? operator.email.charAt(0).toUpperCase() : null;
@@ -141,11 +199,28 @@ export function GlobalRail({ open, collapsed, operator, route, sessions, schedul
     <aside
       ref={railRef}
       id="app-rail"
-      className={`app-rail ${open ? "is-open" : ""} ${iconColumn ? "is-collapsed" : ""}`}
+      className={`app-rail ${open ? "is-open" : ""} ${iconColumn ? "is-collapsed" : ""} ${resizing ? "is-resizing" : ""}`}
       data-open={open ? "true" : "false"}
       data-collapsed={iconColumn ? "true" : "false"}
+      style={resizable ? ({ "--rail-width": `${width}px` } as CSSProperties) : undefined}
       onKeyDown={trapFocus}
     >
+      {resizable ? (
+        <div
+          className="rail-resizer"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize sidebar"
+          aria-valuemin={RAIL_WIDTH.min}
+          aria-valuemax={RAIL_WIDTH.max}
+          aria-valuenow={width}
+          tabIndex={0}
+          title="Drag to resize · double-click to reset"
+          onPointerDown={startResize}
+          onKeyDown={resizeWithKeys}
+          onDoubleClick={() => commitWidth(RAIL_WIDTH.default)}
+        />
+      ) : null}
       <nav aria-label="Sourcecado" className="app-rail-nav">
         <button id="app-rail-close" type="button" className="rail-close" aria-label="Close navigation" onClick={onClose}>
           <RailIcon name="close" size={20} />

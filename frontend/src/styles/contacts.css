@@ -149,9 +149,12 @@
 }
 
 /* Toolbar: view tabs on the left, chips and search on the right. */
+/* One line, like a menu bar: status filters on the left, the rest on the
+   right. Nothing wraps on desktop; the search box gives up width first, and
+   the status filters scroll sideways if the window is very tight. */
 .contacts-toolbar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
@@ -169,9 +172,27 @@
   gap: 2px;
 }
 
+.contacts-toolbar > .contacts-filters {
+  flex: 0 1 auto;
+  overflow-x: auto;
+  /* Visible but slim, so filters scrolled out of a tight window are findable. */
+  scrollbar-width: thin;
+}
+
 .contacts-toolbar-end {
-  flex-wrap: wrap;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
   gap: 8px;
+}
+
+.contacts-toolbar-end > * {
+  flex: none;
+}
+
+/* The search box gives up width first, down to just its icon. */
+.contacts-toolbar-end > .contacts-search {
+  flex: 0 1 200px;
+  min-width: 36px;
 }
 
 .contacts-filters button,
@@ -298,22 +319,27 @@
   outline: none;
 }
 
-/* Table */
+/* Table: each person is a card. A real <table> underneath (headers, row
+   semantics, keyboard order), drawn as separate rounded rows with space
+   between and no gridlines. */
 .contacts-list {
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
+  border: 0;
+  background: transparent;
 }
 
 .contacts-table-scroll {
   overflow-x: auto;
+  /* Room for the hover shadow, which the scroll box would otherwise clip. */
+  padding: 0 4px 6px;
+  margin: 0 -4px;
 }
 
 .contacts-table {
   width: 100%;
   min-width: 960px;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0 8px;
+  margin-top: -8px;
   table-layout: fixed;
   font-size: 13px;
 }
@@ -325,11 +351,9 @@
 }
 
 .contacts-table th {
-  height: 34px;
-  padding: 0 10px;
-  border-bottom: 1px solid var(--border);
-  background: var(--raised);
-  color: var(--text);
+  height: 30px;
+  padding: 0 14px;
+  color: var(--muted);
   font-size: 13px;
   font-weight: 500;
   text-align: left;
@@ -342,34 +366,40 @@
   gap: 6px;
 }
 
-.contacts-table th + th,
-.contacts-table td + td {
-  border-left: 1px solid var(--border);
-}
 
-.contacts-table th:nth-child(1) { width: 20%; }
+.contacts-table th:nth-child(1) { width: 19%; }
 .contacts-table th:nth-child(2) { width: 14%; }
 .contacts-table th:nth-child(3) { width: 13%; }
 .contacts-table th:nth-child(4) { width: 13%; }
-.contacts-table th:nth-child(5) { width: 12%; }
+.contacts-table th:nth-child(5) { width: 13%; }
 .contacts-table th:nth-child(6) { width: 28%; }
 
 .contacts-table tbody tr {
-  height: 38px;
-  border-bottom: 1px solid var(--border);
+  height: 52px;
 }
 
-.contacts-table tbody tr:last-child {
-  border-bottom: 0;
-}
-
+/* The card: every cell shares the top and bottom border; the end cells
+   close it with the side borders and rounded corners. */
 .contacts-table td {
   overflow: hidden;
-  padding: 0 10px;
+  padding: 0 14px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
   color: var(--text);
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: background-color 80ms ease-out;
+  transition: background-color 120ms ease-out, border-color 120ms ease-out, box-shadow 120ms ease-out;
+}
+
+.contacts-table td:first-child {
+  border-left: 1px solid var(--border);
+  border-radius: 10px 0 0 10px;
+}
+
+.contacts-table td:last-child {
+  border-right: 1px solid var(--border);
+  border-radius: 0 10px 10px 0;
 }
 
 .contacts-row {
@@ -377,10 +407,12 @@
 }
 
 .contacts-row:hover > td {
-  background: var(--raised);
+  border-color: color-mix(in srgb, var(--text) 18%, var(--border));
+  box-shadow: 0 6px 14px -10px color-mix(in srgb, var(--text) 45%, transparent);
 }
 
 .contacts-row[aria-current="true"] > td {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
   background: var(--accent-tint);
 }
 
@@ -568,21 +600,24 @@
 .contacts-footer,
 .contacts-filter-empty {
   margin: 0;
-  border-top: 1px solid var(--border);
-  color: var(--text);
+  color: var(--muted);
   font-size: 13px;
 }
 
 .contacts-footer {
   display: flex;
-  height: 36px;
+  height: 32px;
   align-items: center;
-  padding: 0 10px;
+  padding: 0 14px;
   font-variant-numeric: tabular-nums;
 }
 
+/* No match: one dashed card where the rows would be. */
 .contacts-filter-empty {
   padding: 32px 16px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  color: var(--text);
   text-align: center;
 }
 
@@ -942,6 +977,11 @@
 
 /* Touch sizing below the shell's 768px tier. */
 @media (max-width: 767px) {
+  /* A phone cannot fit one line, so the toolbar stacks. */
+  .contacts-toolbar {
+    flex-wrap: wrap;
+  }
+
   .contacts-actions,
   .contacts-toolbar-end {
     flex-wrap: wrap;

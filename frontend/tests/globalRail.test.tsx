@@ -262,3 +262,64 @@ describe("GlobalRail count tooltips", () => {
     expect(screen.getByRole("link", { name: "Skills" })).toHaveAttribute("data-tooltip", "Skills");
   });
 });
+
+describe("GlobalRail resizing", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    window.localStorage.removeItem("sourcecado.shell.rail-width.v1");
+  });
+
+  function rail() {
+    return document.getElementById("app-rail")!;
+  }
+
+  it("resizes the full rail with the keyboard, within limits, and remembers it", () => {
+    stubMatchMedia(false);
+    renderCollapsible({ collapsed: false });
+    const handle = screen.getByRole("separator", { name: "Resize sidebar" });
+    expect(handle).toHaveAttribute("aria-valuenow", "232");
+    expect(rail().style.getPropertyValue("--rail-width")).toBe("232px");
+
+    fireEvent.keyDown(handle, { key: "ArrowRight" });
+    expect(handle).toHaveAttribute("aria-valuenow", "248");
+    expect(rail().style.getPropertyValue("--rail-width")).toBe("248px");
+    expect(window.localStorage.getItem("sourcecado.shell.rail-width.v1")).toBe("248");
+
+    fireEvent.keyDown(handle, { key: "End" });
+    expect(handle).toHaveAttribute("aria-valuenow", "360");
+    fireEvent.keyDown(handle, { key: "ArrowRight" });
+    expect(handle).toHaveAttribute("aria-valuenow", "360");
+
+    fireEvent.doubleClick(handle);
+    expect(handle).toHaveAttribute("aria-valuenow", "232");
+  });
+
+  it("starts at the remembered width, and ignores a stored value out of range", () => {
+    stubMatchMedia(false);
+    window.localStorage.setItem("sourcecado.shell.rail-width.v1", "9000");
+    renderCollapsible({ collapsed: false });
+    expect(screen.getByRole("separator", { name: "Resize sidebar" })).toHaveAttribute("aria-valuenow", "360");
+  });
+
+  it("follows the pointer while dragging and saves where it lands", () => {
+    stubMatchMedia(false);
+    renderCollapsible({ collapsed: false });
+    const handle = screen.getByRole("separator", { name: "Resize sidebar" });
+    // jsdom's pointer events carry no coordinates, so send mouse-shaped ones.
+    const pointer = (type: string, clientX: number) => new MouseEvent(type, { bubbles: true, button: 0, clientX });
+    fireEvent(handle, pointer("pointerdown", 232));
+    expect(rail()).toHaveClass("is-resizing");
+    fireEvent(handle, pointer("pointermove", 300));
+    expect(handle).toHaveAttribute("aria-valuenow", "300");
+    fireEvent(handle, pointer("pointerup", 300));
+    expect(rail()).not.toHaveClass("is-resizing");
+    expect(window.localStorage.getItem("sourcecado.shell.rail-width.v1")).toBe("300");
+  });
+
+  it("offers no handle in the icon column or the narrow edge sheet", () => {
+    stubMatchMedia(false);
+    renderCollapsible({ collapsed: true });
+    expect(screen.queryByRole("separator", { name: "Resize sidebar" })).toBeNull();
+    expect(rail().style.getPropertyValue("--rail-width")).toBe("");
+  });
+});

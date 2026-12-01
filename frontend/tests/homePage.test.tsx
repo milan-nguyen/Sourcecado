@@ -121,7 +121,7 @@ describe("Home", () => {
 
     fireEvent.click(within(today).getByRole("button", { name: /going cold/ }));
     expect(window.location.hash).toBe("#/board");
-    expect(JSON.parse(window.localStorage.getItem("sourcecado:contacts-view:v1")!)).toMatchObject({ view: "contacts", sort: "ripeness", needsAttention: false });
+    expect(JSON.parse(window.localStorage.getItem("sourcecado:contacts-view:v2")!)).toMatchObject({ view: "contacts", sort: "ripeness", needsAttention: false });
   });
 
   it("still shows the semester view when Contacts can't load", async () => {
