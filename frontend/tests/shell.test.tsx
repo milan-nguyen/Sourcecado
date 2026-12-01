@@ -132,6 +132,17 @@ describe("App shell routing", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Skills" })).toBeInTheDocument();
   });
 
+  it("opens Home from the logo", async () => {
+    window.location.hash = "#/home";
+
+    render(<App />);
+
+    expect(await screen.findByRole("heading", { level: 1, name: "Home" })).toBeInTheDocument();
+    const logo = screen.getByRole("link", { name: "Sourcecado home" });
+    expect(logo).toHaveAttribute("href", "#/home");
+    expect(logo).toHaveAttribute("aria-current", "page");
+  });
+
   it("renders Contacts as a direct durable rail destination", async () => {
     window.location.hash = "#/board";
 

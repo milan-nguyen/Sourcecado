@@ -151,10 +151,16 @@ export function GlobalRail({ open, collapsed, operator, route, sessions, schedul
           <RailIcon name="close" size={20} />
         </button>
         <div className="rail-header">
-          <div className="app-identity" aria-label="Sourcecado home">
+          <a
+            className="app-identity"
+            href="#/home"
+            aria-label="Sourcecado home"
+            aria-current={route.kind === "home" ? "page" : undefined}
+            data-tooltip={tip("Home")}
+          >
             <img className="app-mark" src="/favicon.png" alt="" width={28} height={28} />
             <span className="rail-label">Sourcecado</span>
-          </div>
+          </a>
           {!narrow && (
             <button
               type="button"

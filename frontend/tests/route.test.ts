@@ -3,7 +3,8 @@ import { describe, expect, it } from "vitest";
 import { followUpHash, parseHash } from "../src/app/route";
 
 describe("app route parser", () => {
-  it("parses Board and decoded person-file destinations", () => {
+  it("parses Home, Board and decoded person-file destinations", () => {
+    expect(parseHash("#/home")).toEqual({ kind: "home" });
     expect(parseHash("#/board")).toEqual({ kind: "board" });
     expect(parseHash("#/people/person%20one")).toEqual({
       kind: "person",

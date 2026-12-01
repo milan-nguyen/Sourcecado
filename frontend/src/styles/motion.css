@@ -15,6 +15,8 @@
 @keyframes motion-dialog-in { from { opacity: 0; transform: translateY(16px) scale(.94); } }
 @keyframes motion-dialog-out { to { opacity: 0; transform: translateY(6px) scale(.96); } }
 @keyframes ripeness-fill-in { from { transform: scaleX(0); } }
+@keyframes chart-line-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes chart-bar-grow { from { transform: scaleY(0); } }
 @keyframes ripeness-marker-in { from { left: 0; opacity: 0; } }
 @keyframes ripeness-pulse {
   0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--pit) 0%, transparent); }
@@ -151,6 +153,30 @@
 
   .ripeness-pill.is-overripe {
     animation: ripeness-pulse 1.2s var(--ease-move) 2;
+  }
+
+  /* --- Home charts ---------------------------------------------------- */
+  /* The line draws left to right; bars grow from the baseline in turn. */
+  .chart-line {
+    stroke-dasharray: 1;
+    animation: chart-line-draw 700ms var(--ease-enter) both;
+  }
+
+  .chart-bar .chart-segment {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: chart-bar-grow var(--motion-medium) var(--ease-enter) both;
+    animation-delay: calc(var(--bar-index, 0) * 40ms);
+  }
+
+  .chart-bar .chart-segment,
+  .chart-bar .chart-note {
+    transition: opacity var(--motion-micro) var(--ease-move);
+  }
+
+  .home-tile,
+  .home-today {
+    animation: motion-rise-in var(--motion-short) var(--ease-enter) both;
   }
 
   /* Browsers without View Transitions still ease the new content in. */

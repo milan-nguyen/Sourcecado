@@ -323,6 +323,19 @@ function readContactsView(): ContactsViewPreferences {
   }
 }
 
+/**
+ * Opens Contacts showing one slice of work, e.g. from Home's "Needs you
+ * today". Filters not named go back to their defaults so nothing hides it.
+ */
+export function openContactsWith(view: Partial<ContactsViewPreferences>): void {
+  try {
+    localStorage.setItem(CONTACTS_VIEW_KEY, JSON.stringify({ ...DEFAULT_CONTACTS_VIEW, ...view }));
+  } catch {
+    // Contacts still opens, with its usual view.
+  }
+  window.location.hash = "#/board";
+}
+
 function compareContacts(
   a: BoardPerson,
   b: BoardPerson,

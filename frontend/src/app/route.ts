@@ -1,4 +1,5 @@
 export type AppRoute =
+  | { kind: "home" }
   | { kind: "board" }
   | { kind: "person"; personId: string; followUpTaskId?: string }
   | { kind: "connections"; connectorId?: string }
@@ -10,6 +11,7 @@ export type AppRoute =
   | { kind: "chat"; sessionId?: string; personId?: string };
 
 export function parseHash(hash: string): AppRoute {
+  if (hash === "#/home") return { kind: "home" };
   if (hash === "#/board") return { kind: "board" };
   if (hash.startsWith("#/people/") && hash.includes("/follow-up/")) {
     const [personId, taskId] = hash.slice("#/people/".length).split("/follow-up/", 2);

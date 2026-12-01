@@ -26,6 +26,10 @@
   --ease-exit: cubic-bezier(.4, 0, 1, 1);
   --ease-move: cubic-bezier(.4, 0, .2, 1);
 
+  /* Dashboard series, checked with the dataviz palette validator. */
+  --chart-responded: #3E5E1C;
+  --chart-no-response: #D9A441;
+
   /* Ripeness avocados: illustration colors, the same in both themes. */
   --avo-unripe-skin: #8DB255;
   --avo-unripe-flesh: #E6EFC0;
@@ -51,6 +55,8 @@
     --accent-tint: #2C3320;
     --pit: #D98A57;
     --pit-tint: #36281D;
+    --chart-responded: #7AAD45;
+    --chart-no-response: #AA7428;
     --warn: #E0B062;
     --warn-bg: #3A2E16;
     --error: #E08A77;
@@ -70,6 +76,8 @@
   --accent-tint: #2C3320;
   --pit: #D98A57;
   --pit-tint: #36281D;
+  --chart-responded: #7AAD45;
+  --chart-no-response: #AA7428;
   --warn: #E0B062;
   --warn-bg: #3A2E16;
   --error: #E08A77;

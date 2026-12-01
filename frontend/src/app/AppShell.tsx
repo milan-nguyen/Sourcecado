@@ -22,6 +22,7 @@ import { MemoryPage } from "../routes/MemoryPage";
 import { QuarantinePage } from "../routes/QuarantinePage";
 import { ScheduledPage } from "../routes/ScheduledPage";
 import { SettingsPage } from "../routes/SettingsPage";
+import { HomePage } from "../routes/HomePage";
 import { SkillsPage } from "../routes/SkillsPage";
 import { PreviewChannelBadge } from "../routes/UpdateChannel";
 import { UnavailableThreadPage } from "../routes/UnavailableThreadPage";
@@ -434,6 +435,8 @@ export function AppShell() {
         <div className="route-skeleton" aria-label="Restoring workspace" />
       </main>
     );
+  } else if (route.kind === "home") {
+    outlet = <HomePage />;
   } else if (route.kind === "board") {
     outlet = <BoardView />;
   } else if (route.kind === "person") {
