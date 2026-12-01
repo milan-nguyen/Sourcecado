@@ -164,7 +164,7 @@ describe("reply filing on Contacts and the person file", () => {
     api.searchPersonDriveEvidence.mockResolvedValue({ files: [] });
   });
 
-  it("leaves an empty next task blank and shows the follow-up flag on Contacts", async () => {
+  it("leaves an empty next task blank and shows the follow-up flag in the same column", async () => {
     render(<BoardView />);
 
     const waiting = contactRow(await screen.findByRole("link", { name: /Ada Analytic/ }));
@@ -172,8 +172,7 @@ describe("reply filing on Contacts and the person file", () => {
     expect(waiting).not.toHaveTextContent("Reply to review");
 
     const talking = contactRow(screen.getByRole("link", { name: /Bob Builder/ }));
-    expect(cell(talking, "Next task").textContent).toBe("");
-    expect(cell(talking, "Attention")).toHaveTextContent("Reply to review");
+    expect(cell(talking, "Next task").textContent).toBe("Reply to review");
   });
 
   it("flags an unassigned reply as needing review rather than as a reply", async () => {

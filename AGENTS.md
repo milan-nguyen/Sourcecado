@@ -6,7 +6,7 @@ Sourcecado is an assistant for a Codeology sourcing director. It does the comple
 
 Sourcecado is moving from a local desktop app to a hosted web service: React/Vite on Vercel, the FastAPI backend on Railway, and Supabase for Postgres, login, and files. [ADR 0007](docs/engineering/adr/0007-hosted-web-service.md) records the decision. The work is in progress, so parts of the code are still local-only. The [slices document](docs/superpowers/plans/2026-11-09-hosted-migration-slices.md) shows which slices are done. The desktop app stops at the `desktop-final` tag.
 
-Chat is home. Contacts is the assistant's operating picture for saved people and their sequences. The person file is the durable domain object.
+The dashboard (Home, `#/home`) is the landing page and the logo's destination; chat is where sourcing work starts. Contacts is the assistant's operating picture for saved people and their sequences. The person file is the durable domain object.
 
 The active runtime is `backend/` (Python) and `frontend/` (React; the Tauri shell stays until slice S38 removes it). The previous hosted Next.js/Postgres application is preserved in `archive/hosted-web/`. It is not the current implementation and is not the base for the hosted service.
 

@@ -14,7 +14,7 @@ vi.mock("../src/Tasks", () => ({
 }));
 vi.mock("../src/crm/GlobalSuggestions", () => ({ GlobalSuggestions: () => null }));
 
-const STORAGE_KEY = "sourcecado:contacts-view:v1";
+const STORAGE_KEY = "sourcecado:contacts-view:v2";
 function person(id: string, name: string, rank = 10, due: string | null = null) {
   return {
     person_id: id,
@@ -37,7 +37,7 @@ function expectDefaults() {
   expect(screen.getByRole("button", { name: /^All / })).toHaveAttribute("aria-pressed", "true");
   expect(screen.getByRole("button", { name: /^Needs attention/ })).toHaveAttribute("aria-pressed", "false");
   expect(screen.getByRole("searchbox", { name: "Search contacts" })).toHaveValue("");
-  expect(screen.getByRole("combobox", { name: "Sort contacts" })).toHaveValue("attention");
+  expect(screen.getByRole("combobox", { name: "Sort contacts" })).toHaveValue("recent");
 }
 
 describe("remembered Contacts view", () => {
@@ -70,6 +70,16 @@ describe("remembered Contacts view", () => {
     expect(screen.getByRole("searchbox", { name: "Search tasks" })).toHaveValue("Ada");
     fireEvent.click(screen.getByRole("button", { name: "People", exact: true }));
     expect(screen.getByRole("combobox", { name: "Sort contacts" })).toHaveValue("name");
+  });
+
+  it("carries v1 filters over but moves everyone to the new default sort once", async () => {
+    localStorage.setItem("sourcecado:contacts-view:v1", JSON.stringify({ view: "contacts", sequenceFilter: "open", contactQuery: "", needsAttention: true, sort: "attention" }));
+    render(<BoardView />);
+    await screen.findByRole("table", { name: "Contacts" });
+    expect(screen.getByRole("button", { name: /^Open\b/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: /^Needs attention/ })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("combobox", { name: "Sort contacts" })).toHaveValue("recent");
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!)).toMatchObject({ sequenceFilter: "open", sort: "recent" });
   });
 
   it("resets the current and saved view to defaults", async () => {

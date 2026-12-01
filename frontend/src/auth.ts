@@ -32,6 +32,28 @@ export function currentAccessToken(): string {
 
 export function rememberSession(session: Session | null): void {
   accessToken = session?.access_token ?? "";
+  fullName = profileName(session, ["full_name", "name"]);
+  firstName = profileName(session, ["given_name", "full_name", "name"]).split(/\s+/)[0];
+}
+
+let firstName = "";
+let fullName = "";
+
+/** The signed-in person's first name from their Google profile, or "" (local build, or no name shared). */
+export function currentFirstName(): string {
+  return firstName;
+}
+
+/** The signed-in person's full name from their Google profile, or "". */
+export function currentFullName(): string {
+  return fullName;
+}
+
+function profileName(session: Session | null, keys: string[]): string {
+  const profile = (session?.user?.user_metadata ?? {}) as Record<string, unknown>;
+  const name = keys.map((key) => profile[key])
+    .find((value): value is string => typeof value === "string" && value.trim() !== "");
+  return name ? name.trim().replace(/\s+/g, " ") : "";
 }
 
 /** Remove the one-time sign-in code (and any sign-in error) from the address bar. */

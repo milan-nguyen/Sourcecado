@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { getHealth, openChat } from "../src/api";
@@ -217,7 +217,10 @@ describe("hosted mode", () => {
     fake.state.session = session("access-1");
     render(<AuthGate><GlobalRail {...railProps()} /></AuthGate>);
 
-    fireEvent.click(await screen.findByRole("button", { name: "Sign out" }));
+    // Log out lives in the account menu at the foot of the rail.
+    const footer = await screen.findByRole("group", { name: "Signed-in operator" });
+    fireEvent.click(within(footer).getByRole("button"));
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Log out" }));
 
     expect(await screen.findByRole("button", { name: "Sign in with Google" })).toBeInTheDocument();
     expect(fake.auth.signOut).toHaveBeenCalled();
@@ -268,6 +271,8 @@ describe("local mode", () => {
   it("does not show a sign-out control in the rail", () => {
     vi.stubGlobal("matchMedia", () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
     render(<GlobalRail {...railProps()} />);
+    fireEvent.click(within(screen.getByRole("group", { name: "Signed-in operator" })).getByRole("button"));
+    expect(screen.queryByRole("menuitem", { name: "Log out" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Sign out" })).toBeNull();
   });
 });

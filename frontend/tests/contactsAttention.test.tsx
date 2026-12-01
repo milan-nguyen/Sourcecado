@@ -86,20 +86,25 @@ describe("Contacts attention and preview", () => {
     expect((text as HTMLTextAreaElement).value).toBe("Unsaved context");
   });
 
-  it("shows the next task with a due chip and the saved summary on one line", async () => {
+  it("shows the next task with an Overdue or Due today pill beside it, then other attention", async () => {
     const task = { task_id: "task_maya", person_id: "per_maya", title: "Send examples", details: "", due_date: "2026-10-01",
       due_timezone: null, state: "open", origin: "human", version: 1, protected_fields: [], created_at: "2026-10-01",
       updated_at: "2026-10-01", completed_at: null, due_status: "overdue" } as const;
-    const general = { ...defaultPersonDescriptions().general, authority: "human" as const, text: "Warm intro from Lumen" };
-    api.getBoard.mockResolvedValue({ backlog: [], open: [{ ...maya, next_action: task,
-      descriptions: { ...defaultPersonDescriptions(), general } }, leo], in_conversation: [], done: [] });
+    api.getBoard.mockResolvedValue({ backlog: [], open: [
+      { ...maya, next_action: task, attention_reasons: [{ code: "overdue", label: "Overdue task", count: 1 }, { code: "manual", label: "Call after meeting" }] },
+      { ...leo, next_action: { ...task, task_id: "task_leo", person_id: "per_leo", title: "Book a call", due_status: "today" } },
+    ], in_conversation: [], done: [] });
     render(<BoardView />);
     const row = await screen.findByRole("row", { name: "Preview person Maya Patel" });
-    expect(within(row).getByText("Send examples")).toBeInTheDocument();
-    expect(row.querySelector(".contacts-due.is-overdue time")).toHaveAttribute("datetime", "2026-10-01");
-    expect(within(row).getByRole("button", { name: "Edit short description: Warm intro from Lumen" })).toHaveTextContent("Warm intro from Lumen");
-    const quiet = screen.getByRole("row", { name: "Preview person Leo Chen" });
-    expect(within(quiet).getByRole("button", { name: "Edit short description" }).textContent).toBe("");
+    const cells = within(row).getAllByRole("cell");
+    const nextTask = cells[cells.length - 1];
+    expect(nextTask).toHaveTextContent("Send examples");
+    expect(within(nextTask).getByText("Overdue").closest("time")).toHaveAttribute("datetime", "2026-10-01");
+    // The task's own reason is the pill; it is not repeated as "Overdue task".
+    expect(nextTask).not.toHaveTextContent("Overdue task");
+    expect(nextTask).toHaveTextContent("Call after meeting");
+    expect(within(screen.getByRole("row", { name: "Preview person Leo Chen" })).getByText("Due today")).toBeInTheDocument();
+    expect(screen.queryByRole("columnheader", { name: /Summary/ })).toBeNull();
   });
 
   it("shows one Gmail status chip instead of contradicting lines", async () => {

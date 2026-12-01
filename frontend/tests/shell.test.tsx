@@ -132,6 +132,18 @@ describe("App shell routing", () => {
     expect(await screen.findByRole("heading", { level: 1, name: "Skills" })).toBeInTheDocument();
   });
 
+  it("opens the dashboard from the logo and the Dashboard rail item", async () => {
+    window.location.hash = "#/home";
+
+    render(<App />);
+
+    expect(await screen.findByRole("heading", { level: 1, name: /^Hello / })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Sourcecado home" })).toHaveAttribute("href", "#/home");
+    const dashboard = screen.getByRole("link", { name: "Dashboard" });
+    expect(dashboard).toHaveAttribute("href", "#/home");
+    expect(dashboard).toHaveAttribute("aria-current", "page");
+  });
+
   it("renders Contacts as a direct durable rail destination", async () => {
     window.location.hash = "#/board";
 
@@ -340,7 +352,9 @@ describe("App shell routing", () => {
       "href",
       "#/quarantine",
     );
-    expect(within(nav).getByRole("link", { name: "Settings" })).toBeInTheDocument();
+    // Settings is one click away in the account menu at the foot of the rail.
+    fireEvent.click(within(within(nav).getByRole("group", { name: "Signed-in operator" })).getByRole("button"));
+    expect(within(nav).getByRole("menuitem", { name: "Settings" })).toHaveAttribute("href", "#/settings");
   });
 
   it("surfaces scheduled approvals as an Inbox badge linked to context", async () => {
@@ -677,6 +691,8 @@ describe("App shell routing", () => {
     ).toBeInTheDocument();
     expect(api.setLastDestination).not.toHaveBeenCalled();
 
+    // Skills lives under "Customize agent", closed until opened.
+    fireEvent.click(screen.getByRole("button", { name: "Customize agent" }));
     fireEvent.click(screen.getByRole("link", { name: "Skills" }));
     await waitFor(
       () => expect(api.setLastDestination).toHaveBeenCalledWith("#/skills"),
@@ -1145,7 +1161,10 @@ describe("App shell routing", () => {
       render(<App />);
 
       const nav = await screen.findByRole("navigation", { name: "Sourcecado" });
-      for (const name of ["Contacts", "Scheduled", "Connections", "Skills", "Memory", "Inbox", "Settings"]) {
+      // Skills and Memory sit under Customize agent; Settings is in the account menu.
+      const customize = within(nav).getByRole("button", { name: "Customize agent" });
+      if (customize.getAttribute("aria-expanded") === "false") fireEvent.click(customize);
+      for (const name of ["Contacts", "Scheduled", "Connections", "Skills", "Memory", "Inbox"]) {
         expect(
           within(nav).getByRole("link", { name }).querySelector("svg.rail-icon[aria-hidden='true']"),
           name,
@@ -1258,9 +1277,10 @@ describe("App shell routing", () => {
         const close = await screen.findByRole("button", { name: "Close navigation" });
         expect(close).toHaveFocus();
         expect(rail).not.toHaveAttribute("inert");
-        const settings = within(rail).getByRole("link", { name: "Settings" });
-        settings.focus();
-        fireEvent.keyDown(settings, { key: "Tab" });
+        // The account button is the rail's last control.
+        const account = within(within(rail).getByRole("group", { name: "Signed-in operator" })).getByRole("button");
+        account.focus();
+        fireEvent.keyDown(account, { key: "Tab" });
         expect(close).toHaveFocus();
         fireEvent.keyDown(window, { key: "Escape" });
         await waitFor(() => expect(trigger).toHaveFocus());

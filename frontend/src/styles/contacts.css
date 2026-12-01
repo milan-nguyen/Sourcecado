@@ -149,9 +149,12 @@
 }
 
 /* Toolbar: view tabs on the left, chips and search on the right. */
+/* One line, like a menu bar: status filters on the left, the rest on the
+   right. Nothing wraps on desktop; the search box gives up width first, and
+   the status filters scroll sideways if the window is very tight. */
 .contacts-toolbar {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px 16px;
@@ -169,9 +172,27 @@
   gap: 2px;
 }
 
+.contacts-toolbar > .contacts-filters {
+  flex: 0 1 auto;
+  overflow-x: auto;
+  /* Visible but slim, so filters scrolled out of a tight window are findable. */
+  scrollbar-width: thin;
+}
+
 .contacts-toolbar-end {
-  flex-wrap: wrap;
+  flex: 0 1 auto;
+  flex-wrap: nowrap;
   gap: 8px;
+}
+
+.contacts-toolbar-end > * {
+  flex: none;
+}
+
+/* The search box gives up width first, down to just its icon. */
+.contacts-toolbar-end > .contacts-search {
+  flex: 0 1 200px;
+  min-width: 36px;
 }
 
 .contacts-filters button,
@@ -298,22 +319,27 @@
   outline: none;
 }
 
-/* Table */
+/* Table: each person is a card. A real <table> underneath (headers, row
+   semantics, keyboard order), drawn as separate rounded rows with space
+   between and no gridlines. */
 .contacts-list {
-  overflow: hidden;
-  border: 1px solid var(--border);
-  border-radius: 8px;
-  background: var(--surface);
+  border: 0;
+  background: transparent;
 }
 
 .contacts-table-scroll {
   overflow-x: auto;
+  /* Room for the hover shadow, which the scroll box would otherwise clip. */
+  padding: 0 4px 6px;
+  margin: 0 -4px;
 }
 
 .contacts-table {
   width: 100%;
   min-width: 960px;
-  border-collapse: collapse;
+  border-collapse: separate;
+  border-spacing: 0 8px;
+  margin-top: -8px;
   table-layout: fixed;
   font-size: 13px;
 }
@@ -325,11 +351,9 @@
 }
 
 .contacts-table th {
-  height: 34px;
-  padding: 0 10px;
-  border-bottom: 1px solid var(--border);
-  background: var(--raised);
-  color: var(--text);
+  height: 30px;
+  padding: 0 14px;
+  color: var(--muted);
   font-size: 13px;
   font-weight: 500;
   text-align: left;
@@ -342,35 +366,40 @@
   gap: 6px;
 }
 
-.contacts-table th + th,
-.contacts-table td + td {
-  border-left: 1px solid var(--border);
-}
 
-.contacts-table th:nth-child(1) { width: 17%; }
-.contacts-table th:nth-child(2) { width: 12%; }
-.contacts-table th:nth-child(3) { width: 11%; }
+.contacts-table th:nth-child(1) { width: 19%; }
+.contacts-table th:nth-child(2) { width: 14%; }
+.contacts-table th:nth-child(3) { width: 13%; }
 .contacts-table th:nth-child(4) { width: 13%; }
-.contacts-table th:nth-child(5) { width: 22%; }
-.contacts-table th:nth-child(6) { width: 15%; }
-.contacts-table th:nth-child(7) { width: 10%; }
+.contacts-table th:nth-child(5) { width: 13%; }
+.contacts-table th:nth-child(6) { width: 28%; }
 
 .contacts-table tbody tr {
-  height: 38px;
-  border-bottom: 1px solid var(--border);
+  height: 52px;
 }
 
-.contacts-table tbody tr:last-child {
-  border-bottom: 0;
-}
-
+/* The card: every cell shares the top and bottom border; the end cells
+   close it with the side borders and rounded corners. */
 .contacts-table td {
   overflow: hidden;
-  padding: 0 10px;
+  padding: 0 14px;
+  border-top: 1px solid var(--border);
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
   color: var(--text);
   text-overflow: ellipsis;
   white-space: nowrap;
-  transition: background-color 80ms ease-out;
+  transition: background-color 120ms ease-out, border-color 120ms ease-out, box-shadow 120ms ease-out;
+}
+
+.contacts-table td:first-child {
+  border-left: 1px solid var(--border);
+  border-radius: 10px 0 0 10px;
+}
+
+.contacts-table td:last-child {
+  border-right: 1px solid var(--border);
+  border-radius: 0 10px 10px 0;
 }
 
 .contacts-row {
@@ -378,10 +407,12 @@
 }
 
 .contacts-row:hover > td {
-  background: var(--raised);
+  border-color: color-mix(in srgb, var(--text) 18%, var(--border));
+  box-shadow: 0 6px 14px -10px color-mix(in srgb, var(--text) 45%, transparent);
 }
 
 .contacts-row[aria-current="true"] > td {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
   background: var(--accent-tint);
 }
 
@@ -525,14 +556,13 @@
   line-height: 22px;
 }
 
-.contacts-due.is-today {
-  background: var(--accent-tint);
-  color: var(--accent-deep);
+.contacts-task .contacts-pill {
+  flex: none;
 }
 
-.contacts-due.is-overdue {
-  background: var(--warn-bg);
-  color: var(--warn);
+.contacts-pill.is-today {
+  background: var(--accent-tint);
+  color: var(--accent-deep);
 }
 
 .contacts-attention summary {
@@ -567,72 +597,27 @@
   margin: 6px 0 0;
 }
 
-/* Summary: one line, blank when there is none. A click edits it in place. */
-.contacts-description {
-  display: flex;
-  width: calc(100% + 12px);
-  min-height: 26px;
-  align-items: center;
-  gap: 4px;
-  margin: 0 -6px;
-  padding: 0 6px;
-  border: 0;
-  border-radius: 4px;
-  background: transparent;
-  color: var(--text);
-  font: inherit;
-  text-align: left;
-  cursor: text;
-}
-
-.contacts-description span {
-  min-width: 0;
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.contacts-description svg {
-  width: 14px;
-  height: 14px;
-  flex: none;
-  color: var(--muted);
-  opacity: 0;
-}
-
-.contacts-description:hover {
-  box-shadow: inset 0 0 0 1px var(--border);
-}
-
-.contacts-description:hover svg,
-.contacts-description:focus-visible svg {
-  opacity: 1;
-}
-
-.contacts-description-edit {
-  padding: 8px 0;
-  white-space: normal;
-}
-
 .contacts-footer,
 .contacts-filter-empty {
   margin: 0;
-  border-top: 1px solid var(--border);
-  color: var(--text);
+  color: var(--muted);
   font-size: 13px;
 }
 
 .contacts-footer {
   display: flex;
-  height: 36px;
+  height: 32px;
   align-items: center;
-  padding: 0 10px;
+  padding: 0 14px;
   font-variant-numeric: tabular-nums;
 }
 
+/* No match: one dashed card where the rows would be. */
 .contacts-filter-empty {
   padding: 32px 16px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  color: var(--text);
   text-align: center;
 }
 
@@ -787,6 +772,134 @@
   margin-bottom: 8px;
 }
 
+/* --- Ripeness ------------------------------------------------------------
+   An avocado that ripens with the time since the last email. Stage is
+   always written out; color only reinforces it. */
+.avocado-icon {
+  flex: none;
+}
+
+.avocado-icon .avocado-pit { fill: var(--avo-pit); }
+.avocado-icon .avocado-spot { fill: var(--avo-overripe-skin); opacity: .55; }
+.avocado-icon.is-unripe .avocado-skin { fill: var(--avo-unripe-skin); }
+.avocado-icon.is-unripe .avocado-flesh { fill: var(--avo-unripe-flesh); }
+.avocado-icon.is-unripe .avocado-pit { opacity: .7; }
+.avocado-icon.is-ripe .avocado-skin { fill: var(--avo-ripe-skin); }
+.avocado-icon.is-ripe .avocado-flesh { fill: var(--avo-ripe-flesh); }
+.avocado-icon.is-overripe .avocado-skin { fill: var(--avo-overripe-skin); }
+.avocado-icon.is-overripe .avocado-flesh { fill: var(--avo-overripe-flesh); }
+
+.ripeness-pill {
+  display: inline-flex;
+  max-width: 100%;
+  height: 22px;
+  align-items: center;
+  gap: 4px;
+  padding: 0 8px 0 4px;
+  border-radius: 9999px;
+  font-size: 13px;
+  font-weight: 500;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.ripeness-pill.is-unripe {
+  background: var(--raised);
+  color: var(--text);
+}
+
+.ripeness-pill.is-ripe {
+  background: var(--accent-tint);
+  color: var(--accent-deep);
+}
+
+.ripeness-pill.is-overripe {
+  background: var(--pit-tint);
+  color: var(--text);
+}
+
+.ripeness-days {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  font-weight: 400;
+}
+
+.ripeness-meter {
+  display: grid;
+  gap: 8px;
+  margin: 0 0 12px;
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+}
+
+.ripeness-meter-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.ripeness-meter-head strong {
+  font-size: 14px;
+}
+
+.ripeness-meter-head p {
+  margin: 2px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ripeness-track {
+  position: relative;
+  height: 8px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg,
+    var(--avo-unripe-flesh) 0 33%,
+    var(--accent-tint) 33% 67%,
+    var(--pit-tint) 67% 100%);
+}
+
+.ripeness-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--ripeness);
+  border-radius: inherit;
+  transform-origin: left center;
+}
+
+.ripeness-meter.is-unripe .ripeness-fill { background: var(--avo-unripe-skin); }
+.ripeness-meter.is-ripe .ripeness-fill { background: var(--avo-ripe-skin); }
+.ripeness-meter.is-overripe .ripeness-fill { background: var(--avo-overripe-skin); }
+
+/* The marker is the avocado's pit: a glossy brown seed, slightly taller
+   than wide, ringed in flesh so it reads on every stage's color. */
+.ripeness-marker {
+  position: absolute;
+  top: 50%;
+  left: var(--ripeness);
+  width: 16px;
+  height: 18px;
+  border: 2px solid var(--avo-ripe-flesh);
+  border-radius: 50% 50% 48% 48% / 56% 56% 44% 44%;
+  background: radial-gradient(circle at 34% 28%,
+    color-mix(in srgb, var(--avo-pit) 45%, white) 0 18%,
+    var(--avo-pit) 52%,
+    color-mix(in srgb, var(--avo-pit) 75%, black) 100%);
+  box-shadow: 0 1px 2px color-mix(in srgb, var(--text) 30%, transparent);
+  transform: translate(-50%, -50%);
+}
+
+.ripeness-scale {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  color: var(--muted);
+  font-size: 13px;
+}
+
+.ripeness-scale span:nth-child(2) { text-align: center; }
+.ripeness-scale span:nth-child(3) { text-align: right; }
+
 .preview-flag-set {
   display: inline-flex;
   min-width: 0;
@@ -864,6 +977,11 @@
 
 /* Touch sizing below the shell's 768px tier. */
 @media (max-width: 767px) {
+  /* A phone cannot fit one line, so the toolbar stacks. */
+  .contacts-toolbar {
+    flex-wrap: wrap;
+  }
+
   .contacts-actions,
   .contacts-toolbar-end {
     flex-wrap: wrap;

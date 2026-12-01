@@ -1,8 +1,19 @@
-import { useEffect, useId, useRef, useState, type FormEvent, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useId,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+  type KeyboardEvent,
+  type PointerEvent as ReactPointerEvent,
+  type ReactNode,
+} from "react";
 
 import type { SessionRow } from "../api";
-import { isHosted, signOut } from "../auth";
+import { currentFullName, isHosted, signOut } from "../auth";
 import { RailIcon, type RailIconName } from "./RailIcon";
+import { RAIL_WIDTH, clampRailWidth, readRailWidth, writeRailWidth } from "./railPreference";
 import type { AppRoute } from "./route";
 
 // Mirrors the off-canvas breakpoint in styles/shell.css's
@@ -86,9 +97,70 @@ export function GlobalRail({ open, collapsed, operator, route, sessions, schedul
   // Labels are hidden in the icon column, so each control names itself with a
   // tooltip. The expanded rail already shows the label.
   const tip = (label: string) => (iconColumn ? label : undefined);
-  const operatorName = operator?.email || "Operator";
+  // Skills and Memory live under "Customize agent". The group opens itself
+  // whenever one of them is the current page, so the page is never hidden.
+  const onCustomizePage = route.kind === "skills" || route.kind === "memory";
+  const [customizeOpen, setCustomizeOpen] = useState(onCustomizePage);
+  useEffect(() => {
+    if (onCustomizePage) setCustomizeOpen(true);
+  }, [onCustomizePage]);
+
+  // The full rail's width is the operator's to drag (wide windows only).
+  const resizable = !narrow && !iconColumn;
+  const [width, setWidth] = useState(readRailWidth);
+  const [resizing, setResizing] = useState(false);
+
+  function commitWidth(next: number) {
+    const clamped = clampRailWidth(next);
+    setWidth(clamped);
+    writeRailWidth(clamped);
+  }
+
+  function startResize(event: ReactPointerEvent<HTMLDivElement>) {
+    // Primary button only (a right-click opens the menu, not a drag).
+    if (event.button > 0) return;
+    event.preventDefault();
+    const left = railRef.current?.getBoundingClientRect().left ?? 0;
+    const handle = event.currentTarget;
+    handle.setPointerCapture?.(event.pointerId);
+    setResizing(true);
+    let latest = width;
+    const move = (moveEvent: PointerEvent) => {
+      if (!Number.isFinite(moveEvent.clientX)) return;
+      latest = clampRailWidth(moveEvent.clientX - left);
+      setWidth(latest);
+    };
+    const end = () => {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", end);
+      handle.removeEventListener("pointercancel", end);
+      setResizing(false);
+      writeRailWidth(latest);
+    };
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", end);
+    handle.addEventListener("pointercancel", end);
+  }
+
+  function resizeWithKeys(event: KeyboardEvent<HTMLDivElement>) {
+    const next = event.key === "ArrowLeft" ? width - 16
+      : event.key === "ArrowRight" ? width + 16
+        : event.key === "Home" ? RAIL_WIDTH.min
+          : event.key === "End" ? RAIL_WIDTH.max
+            : null;
+    if (next === null) return;
+    event.preventDefault();
+    commitWidth(next);
+  }
+
+  // The signed-in person's Google name first; the connected Gmail address
+  // when there is no sign-in (local build); "Operator" until either is known.
+  const userName = currentFullName();
+  const operatorName = userName || operator?.email || "Operator";
   const operatorTitle = operator?.persona ? `${operatorName} · ${operator.persona}` : operatorName;
-  const operatorInitial = operator?.email ? operator.email.charAt(0).toUpperCase() : null;
+  const operatorInitial = userName
+    ? userName.split(" ").slice(0, 2).map((part) => part.charAt(0).toUpperCase()).join("")
+    : operator?.email ? operator.email.charAt(0).toUpperCase() : null;
 
   // `inert` isn't in @types/react's HTMLAttributes yet, so it's set as a
   // real DOM attribute rather than a JSX prop. This removes the closed
@@ -141,20 +213,42 @@ export function GlobalRail({ open, collapsed, operator, route, sessions, schedul
     <aside
       ref={railRef}
       id="app-rail"
-      className={`app-rail ${open ? "is-open" : ""} ${iconColumn ? "is-collapsed" : ""}`}
+      className={`app-rail ${open ? "is-open" : ""} ${iconColumn ? "is-collapsed" : ""} ${resizing ? "is-resizing" : ""}`}
       data-open={open ? "true" : "false"}
       data-collapsed={iconColumn ? "true" : "false"}
+      style={resizable ? ({ "--rail-width": `${width}px` } as CSSProperties) : undefined}
       onKeyDown={trapFocus}
     >
+      {resizable ? (
+        <div
+          className="rail-resizer"
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="Resize sidebar"
+          aria-valuemin={RAIL_WIDTH.min}
+          aria-valuemax={RAIL_WIDTH.max}
+          aria-valuenow={width}
+          tabIndex={0}
+          title="Drag to resize · double-click to reset"
+          onPointerDown={startResize}
+          onKeyDown={resizeWithKeys}
+          onDoubleClick={() => commitWidth(RAIL_WIDTH.default)}
+        />
+      ) : null}
       <nav aria-label="Sourcecado" className="app-rail-nav">
         <button id="app-rail-close" type="button" className="rail-close" aria-label="Close navigation" onClick={onClose}>
           <RailIcon name="close" size={20} />
         </button>
         <div className="rail-header">
-          <div className="app-identity" aria-label="Sourcecado home">
+          <a
+            className="app-identity"
+            href="#/home"
+            aria-label="Sourcecado home"
+            data-tooltip={tip("Dashboard")}
+          >
             <img className="app-mark" src="/favicon.png" alt="" width={28} height={28} />
             <span className="rail-label">Sourcecado</span>
-          </div>
+          </a>
           {!narrow && (
             <button
               type="button"
@@ -190,6 +284,7 @@ export function GlobalRail({ open, collapsed, operator, route, sessions, schedul
           <span className="rail-label">New chat</span>
         </button>
         <div className="destination-links">
+          <RailLink href="#/home" icon="dashboard" tooltip={tip("Dashboard")} current={route.kind === "home"}>Dashboard</RailLink>
           <RailLink href="#/board" icon="contacts" tooltip={tip("Contacts")} current={route.kind === "board" || route.kind === "person"}>Contacts</RailLink>
           <RailLink
             href="#/scheduled"
@@ -201,17 +296,27 @@ export function GlobalRail({ open, collapsed, operator, route, sessions, schedul
             Scheduled
           </RailLink>
           <RailLink href="#/connections" icon="connections" tooltip={tip("Connections")} current={route.kind === "connections"}>Connections</RailLink>
-          <RailLink href="#/skills" icon="skills" tooltip={tip("Skills")} current={route.kind === "skills"}>Skills</RailLink>
-          <RailLink
-            href="#/memory"
-            icon="memory"
-            tooltip={tip("Memory")}
-            current={route.kind === "memory"}
-            badge={memoryReviewCount}
+          <RailGroup
+            label="Customize agent"
+            icon="customize"
+            tooltip={tip("Customize agent")}
+            open={customizeOpen}
+            onToggle={() => setCustomizeOpen((value) => !value)}
+            badge={customizeOpen ? 0 : memoryReviewCount}
             badgeLabel={`Saved memory: ${memoryReviewCount} waiting for review`}
           >
-            Memory
-          </RailLink>
+            <RailLink href="#/skills" icon="skills" tooltip={tip("Skills")} current={route.kind === "skills"}>Skills</RailLink>
+            <RailLink
+              href="#/memory"
+              icon="memory"
+              tooltip={tip("Memory")}
+              current={route.kind === "memory"}
+              badge={memoryReviewCount}
+              badgeLabel={`Saved memory: ${memoryReviewCount} waiting for review`}
+            >
+              Memory
+            </RailLink>
+          </RailGroup>
           <RailLink
             href="#/quarantine"
             icon="inbox"
@@ -238,34 +343,15 @@ export function GlobalRail({ open, collapsed, operator, route, sessions, schedul
           )}
         </div>
         <div className="rail-spacer" />
-        <RailLink href="#/settings" icon="settings" tooltip={tip("Settings")} current={route.kind === "settings"}>Settings</RailLink>
-        <div
-          className="operator-identity"
-          role="group"
-          aria-label="Signed-in operator"
-          title={iconColumn ? undefined : operatorTitle}
-          data-tooltip={tip(operatorTitle)}
-        >
-          <span className="operator-avatar" aria-hidden="true">
-            {operatorInitial ?? <RailIcon name="user" />}
-          </span>
-          <span className="operator-text rail-label">
-            <strong className="operator-name">{operatorName}</strong>
-            {operator?.persona && <span className="operator-persona">{operator.persona}</span>}
-          </span>
-          {isHosted() && (
-            <button
-              type="button"
-              className="operator-sign-out"
-              aria-label="Sign out"
-              title={iconColumn ? undefined : "Sign out"}
-              data-tooltip={tip("Sign out")}
-              onClick={() => void signOut()}
-            >
-              <RailIcon name="signOut" />
-            </button>
-          )}
-        </div>
+        <AccountMenu
+          name={operatorName}
+          title={operatorTitle}
+          initial={operatorInitial}
+          persona={operator?.persona}
+          tooltip={tip(operatorTitle)}
+          onSettings={route.kind === "settings"}
+          canSignOut={isHosted()}
+        />
       </nav>
     </aside>
   );
@@ -410,6 +496,148 @@ function ThreadRow({
           <RailIcon name="pin" filled={session.pinned} />
         </button>
       </span>
+    </div>
+  );
+}
+
+/**
+ * The signed-in person in the rail footer. Clicking it (or Enter/Space)
+ * opens a small menu above it with Settings and, when signed in, Log out;
+ * neither shows until asked for. Escape, a click elsewhere or picking an
+ * item closes it and puts focus back on the person.
+ */
+function AccountMenu({ name, title, initial, persona, tooltip, onSettings, canSignOut }: {
+  name: string;
+  title: string;
+  initial: string | null;
+  persona?: string;
+  tooltip?: string;
+  onSettings: boolean;
+  canSignOut: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const menuId = useId();
+  const wrap = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement>(null);
+
+  const items = () => Array.from(wrap.current?.querySelectorAll<HTMLElement>("[role=menuitem]") ?? []);
+  const close = (refocus = true) => {
+    setOpen(false);
+    if (refocus) trigger.current?.focus();
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    items()[0]?.focus();
+    const outside = (event: PointerEvent) => {
+      if (!wrap.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener("pointerdown", outside);
+    return () => document.removeEventListener("pointerdown", outside);
+  }, [open]);
+
+  function onMenuKey(event: KeyboardEvent<HTMLDivElement>) {
+    const list = items();
+    const at = list.indexOf(document.activeElement as HTMLElement);
+    if (event.key === "Escape") {
+      event.preventDefault();
+      event.stopPropagation();
+      close();
+    } else if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+      event.preventDefault();
+      const step = event.key === "ArrowDown" ? 1 : -1;
+      list[(at + step + list.length) % list.length]?.focus();
+    } else if (event.key === "Tab") {
+      setOpen(false);
+    }
+  }
+
+  return (
+    <div ref={wrap} className={`operator-menu-wrap${open ? " is-open" : ""}`} role="group" aria-label="Signed-in operator">
+      {open ? (
+        <div id={menuId} className="operator-menu" role="menu" aria-label="Account" onKeyDown={onMenuKey}>
+          <a role="menuitem" href="#/settings" className="operator-menu-item" aria-current={onSettings ? "page" : undefined}
+            onClick={() => close(false)}>
+            <RailIcon name="settings" />
+            Settings
+          </a>
+          {canSignOut ? (
+            <button type="button" role="menuitem" className="operator-menu-item" onClick={() => { close(false); void signOut(); }}>
+              <RailIcon name="signOut" />
+              Log out
+            </button>
+          ) : null}
+        </div>
+      ) : null}
+      <button
+        ref={trigger}
+        type="button"
+        className="operator-identity"
+        aria-haspopup="menu"
+        aria-expanded={open}
+        aria-controls={open ? menuId : undefined}
+        title={tooltip ? undefined : title}
+        data-tooltip={tooltip}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span className="operator-avatar" aria-hidden="true">
+          {initial ?? <RailIcon name="user" />}
+        </span>
+        <span className="operator-text rail-label">
+          <strong className="operator-name">{name}</strong>
+          {persona && <span className="operator-persona">{persona}</span>}
+        </span>
+        <span className="operator-menu-arrow rail-label" aria-hidden="true"><RailIcon name="chevron" size={14} /></span>
+      </button>
+    </div>
+  );
+}
+
+/**
+ * A disclosure in the rail: one row that opens to show its links indented
+ * underneath. While closed, it carries its children's badge so a count is
+ * never hidden.
+ */
+function RailGroup({
+  label,
+  icon,
+  tooltip,
+  open,
+  onToggle,
+  badge = 0,
+  badgeLabel,
+  children,
+}: {
+  label: string;
+  icon: RailIconName;
+  tooltip?: string;
+  open: boolean;
+  onToggle: () => void;
+  badge?: number;
+  badgeLabel?: string;
+  children: ReactNode;
+}) {
+  const listId = useId();
+  return (
+    <div className={`rail-group${open ? " is-open" : ""}`}>
+      <button
+        type="button"
+        className="rail-link rail-group-toggle"
+        aria-expanded={open}
+        aria-controls={listId}
+        data-tooltip={tooltip && badge > 0 ? `${tooltip} (${badge})` : tooltip}
+        onClick={onToggle}
+      >
+        <RailIcon name={icon} />
+        <span className="rail-label">{label}</span>
+        {badge > 0 ? (
+          <span className="rail-inbox-badge" aria-label={badgeLabel}>
+            <span className="rail-badge-count">{badge > 99 ? "99+" : badge}</span>
+          </span>
+        ) : null}
+        <span className="rail-group-chevron" aria-hidden="true"><RailIcon name="chevron" size={14} /></span>
+      </button>
+      {open ? <div id={listId} className="rail-group-items">{children}</div> : null}
     </div>
   );
 }

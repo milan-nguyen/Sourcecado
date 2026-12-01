@@ -1,5 +1,19 @@
 /* Warm Operator shell: app-shell, rail navigation, command palette, alerts. */
 
+/* Text for screen readers only. Many components use this class; without the
+   rule their hidden text showed on screen. */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -61,11 +75,54 @@ h1 {
 .app-rail {
   position: relative;
   z-index: 20;
-  width: 232px;
-  flex: 0 0 232px;
+  /* --rail-width is set while the full rail is resizable (wide windows). */
+  width: var(--rail-width, 232px);
+  flex: 0 0 var(--rail-width, 232px);
   min-height: 0;
   border-right: 1px solid var(--border);
   background: var(--raised);
+}
+
+/* Drag handle on the rail's right edge: a wide hit area, a 2px accent line
+   on hover, focus or drag. Double-click resets the width. */
+.rail-resizer {
+  position: absolute;
+  z-index: 2;
+  top: 0;
+  right: -4px;
+  bottom: 0;
+  width: 8px;
+  cursor: col-resize;
+  touch-action: none;
+}
+
+.rail-resizer::after {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 3px;
+  width: 2px;
+  background: var(--accent);
+  content: "";
+  opacity: 0;
+  transition: opacity 120ms ease-out;
+}
+
+.rail-resizer:hover::after,
+.rail-resizer:focus-visible::after,
+.app-rail.is-resizing .rail-resizer::after {
+  opacity: 1;
+}
+
+.rail-resizer:focus-visible {
+  outline: none;
+}
+
+/* While dragging, the width follows the pointer with no easing and the
+   page does not select text. */
+.app-rail.is-resizing {
+  transition: none !important;
+  user-select: none;
 }
 
 .app-rail-nav {
@@ -97,6 +154,19 @@ h1 {
   padding: 0 4px;
   font-size: 15px;
   font-weight: 600;
+  /* The logo is the link Home. */
+  border-radius: 6px;
+  color: inherit;
+  text-decoration: none;
+}
+
+.app-identity:hover {
+  background: var(--raised);
+}
+
+.app-identity:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .app-mark,
@@ -123,16 +193,101 @@ img.app-mark {
   border-radius: 9999px;
 }
 
+/* The account menu: the signed-in person is a button at the foot of the
+   rail. It opens a small menu above it with Settings and Log out. */
+.operator-menu-wrap {
+  position: relative;
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+}
+
 .operator-identity {
   position: relative;
   display: flex;
+  width: 100%;
   min-height: 48px;
   align-items: center;
   gap: 8px;
-  margin-top: 4px;
-  padding: 8px 4px 0;
-  border-top: 1px solid var(--border);
+  padding: 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
   color: var(--text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 120ms ease-out;
+}
+
+.operator-identity:hover,
+.operator-menu-wrap.is-open .operator-identity {
+  background: var(--accent-tint);
+}
+
+.operator-identity:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+/* An arrow pointing up: the menu opens above. It turns down while open. */
+.operator-menu-arrow {
+  display: inline-grid;
+  flex: none;
+  margin-left: auto;
+  place-items: center;
+  color: var(--muted);
+  transform: rotate(-90deg);
+  transition: transform 160ms var(--ease-move, ease);
+}
+
+.operator-identity:hover .operator-menu-arrow {
+  color: var(--text);
+}
+
+.operator-menu-wrap.is-open .operator-menu-arrow {
+  transform: rotate(90deg);
+}
+
+.operator-menu {
+  position: absolute;
+  z-index: 40;
+  right: 0;
+  bottom: calc(100% + 6px);
+  left: 0;
+  display: grid;
+  gap: 2px;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: var(--surface);
+  box-shadow: 0 12px 28px color-mix(in srgb, var(--text) 16%, transparent);
+}
+
+.operator-menu-item {
+  display: flex;
+  min-height: 34px;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.operator-menu-item:hover,
+.operator-menu-item:focus-visible,
+.operator-menu-item[aria-current="page"] {
+  background: var(--accent-tint);
+  color: var(--accent-deep);
+  outline: none;
 }
 
 .operator-text {
@@ -279,6 +434,43 @@ img.app-mark {
 
 .rail-link .rail-label {
   flex: 1;
+}
+
+/* "Customize agent": a rail row that opens to show Skills and Memory. The
+   toggle is a button dressed like the links around it. */
+.rail-group-toggle {
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rail-group-toggle[aria-expanded="true"] {
+  color: var(--text);
+}
+
+.rail-group-chevron {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  color: var(--muted);
+  transition: transform 160ms var(--ease-move, ease);
+}
+
+.rail-group.is-open .rail-group-chevron {
+  transform: rotate(90deg);
+}
+
+.rail-group-items {
+  display: grid;
+  gap: 2px;
+  margin-top: 2px;
+  padding-left: 18px;
+}
+
+.rail-group {
+  display: grid;
+  gap: 0;
 }
 
 .thread-link {
@@ -763,6 +955,15 @@ img.app-mark {
     overflow: visible;
   }
 
+  /* In the icon column the group's items line up with every other icon. */
+  .is-collapsed .rail-group-items {
+    padding-left: 0;
+  }
+
+  .is-collapsed .rail-group-chevron {
+    display: none;
+  }
+
   .is-collapsed .thread-groups {
     display: none;
   }
@@ -770,6 +971,14 @@ img.app-mark {
   .is-collapsed .operator-identity {
     justify-content: center;
     padding-inline: 0;
+  }
+
+  /* In the icon column the menu opens beside the rail, not inside it. */
+  .is-collapsed .operator-menu {
+    right: auto;
+    bottom: 0;
+    left: calc(100% + 8px);
+    width: 180px;
   }
 
   /* A count does not fit beside a 16px icon in a 48px column, and 99+ least

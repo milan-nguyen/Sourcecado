@@ -14,6 +14,14 @@
 @keyframes motion-slide-out-left { to { opacity: 0; transform: translateX(-32px); } }
 @keyframes motion-dialog-in { from { opacity: 0; transform: translateY(16px) scale(.94); } }
 @keyframes motion-dialog-out { to { opacity: 0; transform: translateY(6px) scale(.96); } }
+@keyframes ripeness-fill-in { from { transform: scaleX(0); } }
+@keyframes chart-line-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes chart-bar-grow { from { transform: scaleY(0); } }
+@keyframes ripeness-marker-in { from { left: 0; opacity: 0; } }
+@keyframes ripeness-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--pit) 0%, transparent); }
+  50% { box-shadow: 0 0 0 4px color-mix(in srgb, var(--pit) 35%, transparent); }
+}
 
 @media (prefers-reduced-motion: no-preference) {
   /* Only named elements move. The rest of the page swaps at once, so the
@@ -131,6 +139,119 @@
 
   ::view-transition-new(pf-panel) {
     animation: motion-rise-in var(--motion-short) var(--ease-enter) both;
+  }
+
+  /* --- Account menu --------------------------------------------------- */
+  /* Rises out of the person at the foot of the rail. */
+  .operator-menu {
+    transform-origin: bottom left;
+    animation: motion-dialog-in var(--motion-short) var(--ease-enter) both;
+  }
+
+  /* --- Rail groups ---------------------------------------------------- */
+  /* Skills and Memory slide down out of "Customize agent". */
+  .rail-group-items {
+    animation: motion-rise-in var(--motion-short) var(--ease-enter) both;
+  }
+
+  /* --- Ripeness ------------------------------------------------------- */
+  /* The meter fills to its spot; overripe pills pulse twice to be noticed. */
+  .ripeness-fill {
+    animation: ripeness-fill-in 700ms var(--ease-enter) both;
+  }
+
+  .ripeness-marker {
+    animation: ripeness-marker-in 700ms var(--ease-enter) both;
+  }
+
+  .ripeness-pill.is-overripe {
+    animation: ripeness-pulse 1.2s var(--ease-move) 2;
+  }
+
+  /* --- Home reveal ---------------------------------------------------- */
+  /* Landing on Home plays one slow, readable sequence (~2.5s): greeting and
+     today, tiles one by one (their numbers count up in CountUp), the chart
+     cards, the line drawing across, then the bars growing in turn and their
+     rates. Home is a low-density page, so the long durations fit DESIGN.md. */
+  .home-titlebar,
+  .home-today {
+    animation: motion-rise-in 600ms var(--ease-enter) both;
+  }
+
+  .home-today {
+    animation-delay: 120ms;
+  }
+
+  .home-tile {
+    animation: motion-rise-in 700ms var(--ease-enter) both;
+  }
+
+  .home-tile:nth-child(1) { animation-delay: 250ms; }
+  .home-tile:nth-child(2) { animation-delay: 350ms; }
+  .home-tile:nth-child(3) { animation-delay: 450ms; }
+  /* The newest people deal in one by one after the tiles. */
+  .home-newest li {
+    animation: motion-rise-in 600ms var(--ease-enter) both;
+    animation-delay: calc(550ms + var(--card-index, 0) * 110ms);
+  }
+
+  .home-card {
+    animation: motion-rise-in 800ms var(--ease-enter) both;
+    animation-delay: 900ms;
+  }
+
+  .home-card + .home-card {
+    animation-delay: 1050ms;
+  }
+
+  /* The line draws left to right once its card has settled. */
+  .chart-line {
+    stroke-dasharray: 1;
+    animation: chart-line-draw 1600ms var(--ease-move) 1200ms both;
+  }
+
+  /* Bars grow from the baseline one after another; the rate lands last. */
+  .chart-bar .chart-segment {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: chart-bar-grow 800ms var(--ease-enter) both;
+    animation-delay: calc(1300ms + var(--bar-index, 0) * 160ms);
+  }
+
+  .chart-bar .chart-note {
+    animation: motion-fade-in 500ms var(--ease-enter) both;
+    animation-delay: calc(1800ms + var(--bar-index, 0) * 160ms);
+  }
+
+  .chart-bar .chart-segment,
+  .chart-bar .chart-note {
+    transition: opacity var(--motion-micro) var(--ease-move);
+  }
+
+  /* After the landing reveal, a semester switch replays the charts quickly. */
+  .home-page.is-quick .home-card {
+    animation-duration: 400ms;
+    animation-delay: 0ms;
+  }
+
+  .home-page.is-quick .chart-line {
+    animation-duration: 900ms;
+    animation-delay: 150ms;
+  }
+
+  .home-page.is-quick .chart-bar .chart-segment {
+    animation-duration: 500ms;
+    animation-delay: calc(150ms + var(--bar-index, 0) * 70ms);
+  }
+
+  .home-page.is-quick .chart-bar .chart-note {
+    animation-delay: calc(400ms + var(--bar-index, 0) * 70ms);
+  }
+
+  /* Table view: rows fade in one after another. */
+  .home-table tbody tr {
+    animation: motion-rise-in 400ms var(--ease-enter) both;
+    animation-delay: calc(var(--row-index, 0) * 50ms);
   }
 
   /* Browsers without View Transitions still ease the new content in. */

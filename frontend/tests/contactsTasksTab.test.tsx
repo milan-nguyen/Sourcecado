@@ -58,6 +58,52 @@ describe("Contacts Tasks tab", () => {
     expect(screen.queryByRole("button", { name: "Refresh Gmail" })).toBeNull();
   });
 
+  it("shows ripeness, counts overripe people as needing attention, and sorts coldest first", async () => {
+    const ago = (days: number) => new Date(Date.now() - days * 86_400_000).toISOString();
+    const quiet = { attention_rank: 5, attention_reasons: [] };
+    api.getBoard.mockResolvedValue({ backlog: [], in_conversation: [], done: [], open: [
+      { ...maya, ...quiet, person_id: "per_fresh", first_name: "Fresh", last_contact_at: ago(1), last_contact_direction: "outbound" },
+      { ...maya, ...quiet, person_id: "per_cold", first_name: "Cold", last_contact_at: ago(14), last_contact_direction: "outbound" },
+      { ...maya, ...quiet, person_id: "per_ready", first_name: "Ready", last_contact_at: ago(6), last_contact_direction: "outbound" },
+    ] });
+    render(<BoardView />);
+    const cold = await screen.findByRole("row", { name: "Preview person Cold Patel" });
+    expect(within(cold).getByText("Overripe")).toBeInTheDocument();
+    expect(within(screen.getByRole("row", { name: "Preview person Ready Patel" })).getByText("Ripe")).toBeInTheDocument();
+    expect(within(screen.getByRole("row", { name: "Preview person Fresh Patel" })).getByText("Unripe")).toBeInTheDocument();
+
+    // Only the overripe person needs attention; nothing else was saved for them.
+    fireEvent.click(screen.getByRole("button", { name: "Needs attention 1" }));
+    expect(screen.queryByRole("row", { name: "Preview person Ready Patel" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: /^Needs attention/ }));
+
+    fireEvent.change(screen.getByRole("combobox", { name: "Sort contacts" }), { target: { value: "ripeness" } });
+    const order = within(screen.getByRole("table", { name: "Contacts" })).getAllByRole("row").slice(1)
+      .map((row) => row.getAttribute("aria-label"));
+    expect(order).toEqual(["Preview person Cold Patel", "Preview person Ready Patel", "Preview person Fresh Patel"]);
+  });
+
+  it("sorts by recently opened, newest first and never-opened people last", async () => {
+    api.getBoard.mockResolvedValue({ backlog: [], in_conversation: [], done: [], open: [
+      { ...maya, person_id: "per_a", first_name: "Ann" },
+      { ...maya, person_id: "per_b", first_name: "Ben" },
+      { ...maya, person_id: "per_c", first_name: "Cat" },
+    ] });
+    window.localStorage.setItem("sourcecado:recently-opened:v1", JSON.stringify({ per_a: 1000, per_c: 3000 }));
+    render(<BoardView />);
+    await screen.findByText("Ann Patel");
+    fireEvent.change(screen.getByRole("combobox", { name: "Sort contacts" }), { target: { value: "recent" } });
+    const order = within(screen.getByRole("table", { name: "Contacts" })).getAllByRole("row").slice(1)
+      .map((row) => row.getAttribute("aria-label"));
+    expect(order).toEqual(["Preview person Cat Patel", "Preview person Ann Patel", "Preview person Ben Patel"]);
+
+    // Opening someone is remembered, without reordering the list under you.
+    fireEvent.click(screen.getByRole("button", { name: "Preview Ben Patel" }));
+    expect(JSON.parse(window.localStorage.getItem("sourcecado:recently-opened:v1")!)).toHaveProperty("per_b");
+    expect(within(screen.getByRole("table", { name: "Contacts" })).getAllByRole("row")[1])
+      .toHaveAttribute("aria-label", "Preview person Cat Patel");
+  });
+
   it("hides zero counts on People and every people count on Tasks", async () => {
     render(<BoardView />);
     await screen.findByText("Maya Patel");

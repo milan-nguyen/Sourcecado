@@ -5,23 +5,22 @@ const styles = readFileSync("src/styles.css", "utf8");
 const contacts = readFileSync("src/styles/contacts.css", "utf8");
 
 describe("Contacts and person-file styles", () => {
-  it("uses a dense bounded Contacts table with safe horizontal overflow", () => {
-    expect(contacts).toMatch(
-      /\.contacts-list\s*\{[^}]*border:\s*1px solid var\(--border\);[^}]*background:\s*var\(--surface\);/,
-    );
+  it("draws each Contacts person as a card, with safe horizontal overflow", () => {
     expect(contacts).toMatch(
       /\.contacts-table-scroll\s*\{[^}]*overflow-x:\s*auto;/,
     );
+    // Separate rows with space between them, not a collapsed grid.
     expect(contacts).toMatch(
-      /\.contacts-table\s*\{[^}]*width:\s*100%;[^}]*min-width:\s*960px;[^}]*border-collapse:\s*collapse;/,
+      /\.contacts-table\s*\{[^}]*width:\s*100%;[^}]*min-width:\s*960px;[^}]*border-collapse:\s*separate;[^}]*border-spacing:\s*0 8px;/,
     );
+    // The card: shared top/bottom border on every cell, closed and rounded at the ends.
     expect(contacts).toMatch(
-      /\.contacts-table tbody tr\s*\{[^}]*height:\s*38px;[^}]*border-bottom:\s*1px solid var\(--border\);/,
+      /\.contacts-table td\s*\{[^}]*border-top:\s*1px solid var\(--border\);[^}]*border-bottom:\s*1px solid var\(--border\);[^}]*background:\s*var\(--surface\);/,
     );
-    // Light vertical gridlines between columns, as in a records table.
-    expect(contacts).toMatch(
-      /\.contacts-table th \+ th,\s*\.contacts-table td \+ td\s*\{[^}]*border-left:\s*1px solid var\(--border\);/,
-    );
+    expect(contacts).toMatch(/\.contacts-table td:first-child\s*\{[^}]*border-left:\s*1px solid var\(--border\);[^}]*border-radius:/);
+    expect(contacts).toMatch(/\.contacts-table td:last-child\s*\{[^}]*border-right:\s*1px solid var\(--border\);[^}]*border-radius:/);
+    // No gridlines between columns.
+    expect(contacts).not.toMatch(/\.contacts-table td \+ td\s*\{[^}]*border-left/);
     expect(contacts).toMatch(
       /@media \(max-width: 767px\)[\s\S]*?\.contacts-filters button,\s*\.contacts-chip,\s*\.contacts-search\s*\{[^}]*height:\s*44px;/,
     );
